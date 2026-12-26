@@ -211,7 +211,7 @@ skateFrame=requestAnimationFrame(cupTick)}
 c.addEventListener('pointerdown',e=>{if(room===4&&opened){e.stopImmediatePropagation();skateMenu()}},true);
 
 window.back=back;
-})();const panelBeforeWardrobe=panel;panel=function(m){if(m==='wardrobe'){wardrobeMenu();return;close();mode=m;let p=$('panel');$('overlay').hidden=false;let h=document.createElement('h2');h.textContent='Гардероб';p.append(h);let msg=document.createElement('p');msg.textContent='Здесь будет купленная одежда и аксессуары.';p.append(msg);button(p,'Назад в сумку',()=>panel('bag'));return}panelBeforeWardrobe(m);if(m==='bag')button($('panel'),'Гардероб',()=>panel('wardrobe'))};const hudBeforeXp=hud;hud=function(){hudBeforeXp();let h=$('hint');let bar=document.createElement('div');bar.style.cssText='font-size:10px;color:#ffe7a0';bar.textContent='Опыт: '+s.xp+' / 30';let track=document.createElement('div');track.style.cssText='height:5px;background:#444;border-radius:4px;overflow:hidden';let fill=document.createElement('div');fill.style.cssText='height:100%;background:#79b9ff;width:'+Math.min(100,s.xp/30*100)+'%';track.append(fill);h.append(bar,track)};hud();
+const panelBeforeWardrobe=panel;panel=function(m){if(m==='wardrobe'){wardrobeMenu();return;close();mode=m;let p=$('panel');$('overlay').hidden=false;let h=document.createElement('h2');h.textContent='Гардероб';p.append(h);let msg=document.createElement('p');msg.textContent='Здесь будет купленная одежда и аксессуары.';p.append(msg);button(p,'Назад в сумку',()=>panel('bag'));return}panelBeforeWardrobe(m);if(m==='bag')button($('panel'),'Гардероб',()=>panel('wardrobe'))};const hudBeforeXp=hud;hud=function(){hudBeforeXp();let h=$('hint');let bar=document.createElement('div');bar.style.cssText='font-size:10px;color:#ffe7a0';bar.textContent='Опыт: '+s.xp+' / 30';let track=document.createElement('div');track.style.cssText='height:5px;background:#444;border-radius:4px;overflow:hidden';let fill=document.createElement('div');fill.style.cssText='height:100%;background:#79b9ff;width:'+Math.min(100,s.xp/30*100)+'%';track.append(fill);h.append(bar,track)};hud();
 
 const outfits=[
 ['Лавандовый бантик','f',8,'bow','#a66be8','#eacbff'],
@@ -256,4 +256,5 @@ function openClothingCollection(sex){
  b.onclick=()=>{if(s.owned.includes(i)){wardrobeMenu();return}if(s.coins<a[2]){price.textContent='Не хватает монет';return}s.coins-=a[2];s.owned.push(i);save();openClothingCollection(sex)};
  }
 }
+})();
 </script></html>

@@ -240,21 +240,30 @@ function clothesMenu(sex){close();mode='clothes';let p=$('panel');$('overlay').h
 function slot(type){return type==='shirt'?'shirt':type==='dress'?'dress':type==='pants'?'legs':type==='shoes'||type==='boots'?'feet':['jacket','cape'].includes(type)?'outer':type==='scarf'?'neck':'head'}
 function wardrobeMenu(){close();mode='wardrobe';let p=$('panel');$('overlay').hidden=false;let h=document.createElement('h2');h.textContent='Гардероб';p.append(h);button(p,'Назад в сумку',()=>panel('bag'));button(p,'Снять всё',()=>{s.worn={};save();wardrobeMenu()});if(!s.owned.length)p.append('Купи одежду в магазине.');let grid=document.createElement('div');grid.className='grid';p.append(grid);s.owned.forEach(i=>outfitTile(grid,i,()=>{let k=slot(outfits[i][3]);if(s.worn[k]===i)delete s.worn[k];else if(s.worn[k]!==undefined){let msg=k==='head'?'Головной убор уже есть':k==='feet'?'Обувь уже надета!':'Этот слой уже занят!';let toast=document.createElement('p');toast.textContent=msg;toast.style.cssText='position:sticky;bottom:0;background:#803b35;color:white;padding:12px;border-radius:12px;text-align:center';pToast(toast);return}else s.worn[k]=i;save();wardrobeMenu()}));Object.entries(s.worn).forEach(([k,i])=>p.append(document.createTextNode('Надето: '+outfits[i][0]+' ')))}
 const faceBase=face;face=function(x,y,r,eyes=true){faceBase(x,y,r,eyes);if(!opened||anim)return;Object.entries(s.worn).sort(([a],[b])=>['legs','shirt','dress','outer','feet','neck','head'].indexOf(a)-['legs','shirt','dress','outer','feet','neck','head'].indexOf(b)).forEach(([k,i])=>{let a=outfits[i];if(!a)return;g.save();let yy=k==='head'?y-r*1.48:k==='feet'?y+r*.55:k==='legs'?y+r*.65:k==='shirt'?y+r*.25:y+r*.55;g.translate(x-r,yy);g.scale(r*2/64,r*2/64);outfitArt(g,a[3],a[4],a[5]);g.restore()})};
+
+s.clothesCount??={};s.owned.forEach(i=>{s.clothesCount[i]??=1});
+const shelves=[['Головные уборы',['hat','crown','bow']],['Футболки и жилеты',['shirt']],['Платья и юбки',['dress']],['Куртки и плащи',['jacket','cape']],['Брюки',['pants']],['Обувь',['shoes','boots']],['Шарфы',['scarf']]];
+function countClothes(i){return s.clothesCount[i]||0}
 function openClothingCollection(sex){
- const p=document.getElementById('panel'), overlay=document.getElementById('overlay');
- mode='clothes'; p.replaceChildren(); overlay.hidden=false; p.scrollTop=0;
- const title=document.createElement('h2'); title.textContent=sex==='m'?'Мужская коллекция':'Женская коллекция';p.append(title);
- const back=document.createElement('button');back.textContent='Назад';back.onclick=()=>panel('cat5');p.append(back);
- const exit=document.createElement('button');exit.textContent='Закрыть';exit.onclick=()=>close();p.append(exit);
- const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0';p.append(grid);
- for(let i=0;i<outfits.length;i++){
- const a=outfits[i];if(a[1]!==sex)continue;
- const b=document.createElement('button');b.type='button';b.className='tile';
- const cv=document.createElement('canvas');cv.width=64;cv.height=64;cv.style.cssText='width:64px;height:64px;image-rendering:pixelated';
- const ctx=cv.getContext('2d');ctx.fillStyle='#755b49';ctx.fillRect(0,0,64,64);outfitArt(ctx,a[3],a[4],a[5]);
- const name=document.createElement('span');name.textContent=a[0];const price=document.createElement('span');price.textContent=s.owned.includes(i)?'Куплено':a[2]+' 🪙';b.append(cv,name,price);grid.append(b);
- b.onclick=()=>{if(s.owned.includes(i)){wardrobeMenu();return}if(s.coins<a[2]){price.textContent='Не хватает монет';return}s.coins-=a[2];s.owned.push(i);save();openClothingCollection(sex)};
- }
+ const p=$('panel');mode='clothes';p.replaceChildren();$('overlay').hidden=false;p.scrollTop=0;
+ let h=document.createElement('h2');h.textContent=sex==='m'?'Мужская коллекция':'Женская коллекция';p.append(h);
+ button(p,'Назад',()=>panel('cat5'));button(p,'Закрыть',close);
+ let grid=document.createElement('div');grid.className='grid';p.append(grid);
+ outfits.forEach((a,i)=>{if(a[1]!==sex)return;let b=document.createElement('button');b.className='tile';let cv=document.createElement('canvas');cv.width=cv.height=64;let ctx=cv.getContext('2d');ctx.fillStyle='#755b49';ctx.fillRect(0,0,64,64);outfitArt(ctx,a[3],a[4],a[5]);let name=document.createElement('span');name.textContent=a[0];let price=document.createElement('span');price.textContent='Купить · '+a[2]+' 🪙';let qty=document.createElement('small');qty.textContent='В шкафу: '+countClothes(i);b.append(cv,name,price,qty);grid.append(b);
+ b.onclick=()=>{if(s.coins<a[2]){price.textContent='Не хватает монет';return}s.coins-=a[2];s.clothesCount[i]=countClothes(i)+1;if(!s.owned.includes(i))s.owned.push(i);save();qty.textContent='В шкафу: '+countClothes(i);price.textContent='Купить ещё · '+a[2]+' 🪙';sound('buy');vibrate()};
+ });
 }
+function wardrobeMenu(selected){
+ close();mode='wardrobe';let p=$('panel');$('overlay').hidden=false;let h=document.createElement('h2');h.textContent='Шкаф в спальне';p.append(h);
+ button(p,'Закрыть шкаф',close);
+ if(selected===undefined){let desc=document.createElement('p');desc.textContent='Выбери полку';p.append(desc);shelves.forEach(([name,types],j)=>{let n=s.owned.filter(i=>types.includes(outfits[i][3])).reduce((v,i)=>v+countClothes(i),0);let b=document.createElement('button');b.style.cssText='display:block;width:100%;margin:9px 0;padding:16px;background:#896344;border:2px solid #c99c68;border-radius:8px;color:white;text-align:left';b.textContent='▤  '+name+' · '+n;b.onclick=()=>wardrobeMenu(j);p.append(b)});button(p,'Снять всё',()=>{s.worn={};save();wardrobeMenu()});return}
+ let [name,types]=shelves[selected];let sub=document.createElement('h3');sub.textContent=name;p.append(sub);button(p,'Все полки',()=>wardrobeMenu());
+ let grid=document.createElement('div');grid.className='grid';p.append(grid);
+ let ids=s.owned.filter(i=>types.includes(outfits[i][3]));if(!ids.length)p.append('На этой полке пока пусто.');
+ ids.forEach(i=>{let a=outfits[i],b=document.createElement('button');b.className='tile';let cv=document.createElement('canvas');cv.width=cv.height=64;let ctx=cv.getContext('2d');ctx.fillStyle='#755b49';ctx.fillRect(0,0,64,64);outfitArt(ctx,a[3],a[4],a[5]);let k=slot(a[3]);let worn=s.worn[k]===i;b.append(cv,document.createTextNode(a[0]+' ×'+countClothes(i)+(worn?' · Надето':'')));grid.append(b);b.onclick=()=>{if(worn)delete s.worn[k];else if(s.worn[k]!==undefined){let msg=document.createElement('p');msg.textContent='Сначала сними вещь этого слоя.';pToast(msg);return}else s.worn[k]=i;save();wardrobeMenu(selected)}});
+}
+const oldRoomBG=roomBG;roomBG=function(){oldRoomBG();if(room!==2)return;block(240,175,112,225,'#68482f');block(246,181,100,211,'#ae8052');R(294,185,4,202,'#704d35');for(let x of [251,303]){R(x,191,36,185,'#bf9361');R(x+3,195,30,176,'#ac8055');R(x+25,275,5,20,'#f3c76e')}R(235,169,122,12,'#d0a06c');R(245,397,15,12,'#60422d');R(331,397,15,12,'#60422d');};
+c.addEventListener('click',e=>{if(!opened||room!==2||mode)return;let p=coords(e);if(p.x>=232&&p.x<=360&&p.y>=165&&p.y<=410){e.stopImmediatePropagation();wardrobeMenu()}},true);
+
 })();
 </script></html>

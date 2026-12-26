@@ -239,8 +239,27 @@ function outfitTile(p,i,action){let a=outfits[i],b=document.createElement('butto
 function clothesMenu(sex){close();mode='clothes';let p=$('panel');$('overlay').hidden=false;let h=document.createElement('h2');h.textContent=sex==='f'?'Женская коллекция':'Мужская коллекция';p.append(h);button(p,'Назад',()=>panel('cat5'));button(p,'Закрыть',close);let grid=document.createElement('div');grid.className='grid';p.append(grid);for(let i=0;i<outfits.length;i++){let a=outfits[i];if(a[1]!==sex)continue;outfitTile(grid,i,()=>{if(s.owned.includes(i)){wardrobeMenu();return}if(s.coins<a[2]){h.textContent='Не хватает монет';return}s.coins-=a[2];s.owned.push(i);save();clothesMenu(sex)})}}
 function slot(type){return type==='shirt'?'shirt':type==='dress'?'dress':type==='pants'?'legs':type==='shoes'||type==='boots'?'feet':['jacket','cape'].includes(type)?'outer':type==='scarf'?'neck':'head'}
 function wardrobeMenu(){close();mode='wardrobe';let p=$('panel');$('overlay').hidden=false;let h=document.createElement('h2');h.textContent='Гардероб';p.append(h);button(p,'Назад в сумку',()=>panel('bag'));button(p,'Снять всё',()=>{s.worn={};save();wardrobeMenu()});if(!s.owned.length)p.append('Купи одежду в магазине.');let grid=document.createElement('div');grid.className='grid';p.append(grid);s.owned.forEach(i=>outfitTile(grid,i,()=>{let k=slot(outfits[i][3]);if(s.worn[k]===i)delete s.worn[k];else if(s.worn[k]!==undefined){let msg=k==='head'?'Головной убор уже есть':k==='feet'?'Обувь уже надета!':'Этот слой уже занят!';let toast=document.createElement('p');toast.textContent=msg;toast.style.cssText='position:sticky;bottom:0;background:#803b35;color:white;padding:12px;border-radius:12px;text-align:center';pToast(toast);return}else s.worn[k]=i;save();wardrobeMenu()}));Object.entries(s.worn).forEach(([k,i])=>p.append(document.createTextNode('Надето: '+outfits[i][0]+' ')))}
-const faceBase=face;face=function(x,y,r,eyes=true){faceBase(x,y,r,eyes);if(!opened||anim)return;Object.entries(s.worn).sort(([a],[b])=>['legs','shirt','dress','outer','feet','neck','head'].indexOf(a)-['legs','shirt','dress','outer','feet','neck','head'].indexOf(b)).forEach(([k,i])=>{let a=outfits[i];if(!a)return;g.save();let yy=k==='head'?y-r*1.48:k==='feet'?y+r*.55:k==='legs'?y+r*.65:k==='shirt'?y+r*.25:y+r*.55;g.translate(x-r,yy);g.scale(r*2/64,r*2/64);outfitArt(g,a[3],a[4],a[5]);g.restore()})};
-
+const faceBase=face;
+face=function(x,y,r,eyes=true){
+ faceBase(x,y,r,eyes);
+ if(!opened||anim)return;
+ const layers=Object.entries(s.worn).sort(([a],[b])=>['legs','shirt','dress','outer','feet','neck','head'].indexOf(a)-['legs','shirt','dress','outer','feet','neck','head'].indexOf(b));
+ for(const [k,i] of layers){
+  const a=outfits[i];if(!a)continue;
+  const type=a[3];g.save();
+  // Coordinates are relative to the character, not the inventory thumbnail.
+  let sx=r/32,sy=r/32,tx=x-r,ty=y-r;
+  if(k==='head'){
+   if(type==='bow'){sx=r/55;sy=r/55;tx=x+r*.35-32*sx;ty=y-r*1.22-20*sy}
+   else {tx=x-r;ty=y-r*1.85}
+  }else if(k==='neck'){sx=r/27;sy=r/32;tx=x-32*sx;ty=y+r*.15-28*sy}
+  else if(k==='feet'){sx=r/30;sy=r/30;tx=x-32*sx;ty=y+r*.88-48*sy}
+  else if(k==='legs'){sx=r/29;sy=r/43;tx=x-32*sx;ty=y+r*.65-12*sy}
+  else if(k==='shirt'){sx=r/29;sy=r/45;tx=x-32*sx;ty=y+r*.40-17*sy}
+  else {sx=r/29;sy=r/43;tx=x-32*sx;ty=y+r*.38-20*sy}
+  g.translate(tx,ty);g.scale(sx,sy);outfitArt(g,type,a[4],a[5]);g.restore();
+ }
+};
 s.clothesCount??={};s.owned.forEach(i=>{s.clothesCount[i]??=1});
 const shelves=[['Головные уборы',['hat','crown','bow']],['Футболки и жилеты',['shirt']],['Платья и юбки',['dress']],['Куртки и плащи',['jacket','cape']],['Брюки',['pants']],['Обувь',['shoes','boots']],['Шарфы',['scarf']]];
 function countClothes(i){return s.clothesCount[i]||0}

@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Мой Верити</title><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#171c25;color:white;font: bold 15px system-ui}#game{position:absolute;inset:0 0 86px;overflow:hidden}canvas{width:100%;height:100%;display:block;touch-action:manipulation}nav{position:absolute;bottom:0;width:100%;height:86px;display:flex;background:#282c32;border-top:4px solid #555;padding:4px;gap:3px}button{font:inherit;color:white;background:#46504a;border:2px solid #889489;cursor:pointer}nav button{flex:1;min-width:0;padding:2px;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}nav button.on{background:#527b43;border-color:#c3df86}nav svg{width:32px;height:32px}#overlay{position:absolute;inset:0;background:#0009;display:grid;place-items:center;z-index:2}#overlay[hidden]{display:none}#panel{width:90%;max-height:85%;overflow:auto;background:#353c43;border:4px solid #849080;padding:14px}#panel button{padding:10px;margin:4px}#panel h2{margin:0 0 10px}#hint{position:absolute;top:8px;left:8px;background:#1b222ac9;padding:5px 9px;pointer-events:none;font-size:13px}</style>
 <div id="game"><canvas id="c" width="360" height="640"></canvas><div id="hint"></div></div><nav id="nav"></nav><div id="overlay" hidden><div id="panel"></div></div>
 <style>
@@ -115,23 +115,30 @@ document.head.insertAdjacentHTML('beforeend','<style>nav button{background:#237b
 hud();
 
 
-let greetUntil=0,held=null,throwing=null, dizzyUntil=0,secret=0,secretAt=0,anvilAt=0,refuseAt=0;
-const priorPose=pose;
-pose=function(t){let p=priorPose(t);if(held){p.x=held.x;p.y=held.y}if(throwing){let d=(t-throwing.t)/1000;if(d>1.3)throwing=null;else{p.x=Math.max(25,Math.min(335,throwing.x+throwing.vx*d));p.y=Math.max(100,Math.min(520,throwing.y+throwing.vy*d+210*d*d))}}return p};
+
+let held=null,flight=null,throws=0,lastRelease=0,eventAt=0,eventKind=0,shadow=false,greetUntil=0;
+const basePose=pose;
+pose=function(t){let p=basePose(t);if(held){p.x=held.x;p.y=held.y}if(flight){p.x=flight.x;p.y=flight.y}return p};
 function pointInPet(p){let a=pose(performance.now());return Math.hypot(p.x-a.x,p.y-a.y)<petRadius(performance.now())+10}
-let lastThrow=0;
-c.addEventListener('pointerdown',e=>{let p=coords(e),t=performance.now();if(!opened)return;
-if(room===3&&p.x<145&&p.y>270&&p.y<430&&!need){refuseAt=t;return}
-if(pointInPet(p)){if(lastThrow&&t-lastThrow<6000){if(t-secretAt>3000){secret=0;secretAt=t}if(++secret>=10){anvilAt=t;secret=0;throwing=null;held=null;return}}held={...p,first:p,prev:p,t,pid:e.pointerId,moved:false};throwing=null;c.setPointerCapture(e.pointerId)}
-});
+function advance(t){if(!flight)return;let f=flight,dt=Math.min(.05,(t-f.last)/1000);f.last=t;let r=petRadius(t);let l=r+3,h=360-r-3,top=105+r,bot=610-r;
+f.x+=f.vx*dt;f.y+=f.vy*dt;
+if(f.x<l||f.x>h){f.x=Math.max(l,Math.min(h,f.x));f.vx*=-.91}
+if(f.y<top||f.y>bot){f.y=Math.max(top,Math.min(bot,f.y));f.vy*=-.91}
+f.vx*=Math.pow(.985,dt*60);f.vy*=Math.pow(.985,dt*60);
+if(t-f.start>=f.duration){flight=null;angryUntil=t+3500;eventAt=t;eventKind=1;}}
+c.addEventListener('pointerdown',e=>{if(!opened||flight||eventKind)return;let p=coords(e),t=performance.now();if(room===3&&p.x<145&&p.y>270&&p.y<430&&!need)return;
+if(pointInPet(p)&&!drag){held={...p,first:p,t,pid:e.pointerId,vx:0,vy:0,moved:false};c.setPointerCapture(e.pointerId)}});
 c.addEventListener('pointermove',e=>{if(!held||held.pid!==e.pointerId)return;let p=coords(e),t=performance.now(),dt=Math.max(12,t-held.t);held.vx=(p.x-held.x)*1000/dt;held.vy=(p.y-held.y)*1000/dt;held.moved ||= Math.hypot(p.x-held.first.x,p.y-held.first.y)>15;Object.assign(held,p,{t})});
-c.addEventListener('pointerup',e=>{if(!held||held.pid!==e.pointerId)return;let h=held;held=null;if(h.moved){let t=performance.now();throwing={x:h.x,y:h.y,vx:Math.max(-450,Math.min(450,h.vx||0)),vy:Math.max(-450,Math.min(450,h.vy||0)),t};lastThrow=t;dizzyUntil=t+4000;angryUntil=t+3000;save()}});
+c.addEventListener('pointerup',e=>{if(!held||held.pid!==e.pointerId)return;let h=held;held=null;if(!h.moved)return;let t=performance.now();let vx=h.vx,vy=h.vy;if(t-h.t>140){vx=(h.x-h.first.x)*3;vy=(h.y-h.first.y)*3}let speed=Math.hypot(vx,vy);if(speed<180){vx=(h.x-h.first.x)*5;vy=(h.y-h.first.y)*5;speed=Math.hypot(vx,vy)}let k=Math.min(1,850/Math.max(1,speed));if(t-lastRelease>15000) throws=0;throws++;lastRelease=t;flight={x:h.x,y:h.y,vx:vx*k,vy:vy*k,start:t,last:t,duration:Math.min(5000,3000+speed*2)};eventKind=0;vibrate()});
 c.addEventListener('pointercancel',()=>held=null);
 const prevDraw=draw;
-draw=function(t){prevDraw(t);let now=performance.now();if(!opened)return;if(!s.greeted&&!anim){s.greeted=true;save();greetUntil=now+4200}if(greetUntil>now)bubble(180,420,'Привет, я Верити! Твой лучший друг!');
-if(dizzyUntil>now){let p=pose(now);g.fillStyle='#ffdc54';g.font='bold 20px system-ui';g.fillText('✦  ✧  ✦',p.x-36,p.y-40)}
-if(refuseAt&&now-refuseAt<1400){let p=pose(now);g.save();g.translate(p.x,p.y);g.scale(Math.cos((now-refuseAt)/1400*Math.PI*2),1);face(0,0,petRadius(now));g.restore();bubble(p.x,p.y,'Не хочу!')}else refuseAt=0;
-if(anvilAt){let d=now-anvilAt,p=pose(now);if(d<700){let y=-80+d/700*(p.y+55);block(p.x-70,y,140,45,'#555a64');P([[p.x-90,y],[p.x+85,y],[p.x+55,y+20],[p.x-60,y+20]],'#747b85')}else if(d<5700){E(p.x,p.y+22,85,13,'#ed4435');block(p.x-70,p.y-20,140,42,'#555a64')}else if(d<6900){let q=(d-5700)/1200;face(p.x,p.y-150*Math.sin(q*Math.PI),24+q*10)}else anvilAt=0}
+draw=function(t){let now=performance.now();advance(now);prevDraw(t);if(!opened)return;
+if(!s.greeted&&!anim){s.greeted=true;save();greetUntil=now+4200}if(greetUntil>now)bubble(180,420,'Привет, я Верити! Твой лучший друг!');
+if(shadow){E(180,335,35,42,'#17151e');P([[125,450],[145,350],[215,350],[235,450]],'#17151e')}
+if(!flight&&!held&&eventKind===1){let p=pose(now),d=now-eventAt;
+if(throws===3||throws>=5){let dur=1800;if(d<dur){let y=d<600?-100+(p.y-5+100)*d/600:p.y-5;block(p.x-65,y,130,38,'#555a64');P([[p.x-80,y],[p.x+80,y],[p.x+48,y+20],[p.x-48,y+20]],'#747b85');if(throws>=5&&d>650)shadow=true;}else{eventKind=2;eventAt=now;}}
+else{eventKind=2;eventAt=now;}}
+if(eventKind===2){let p=pose(now);if(now-eventAt<3500){let x=p.x+petRadius(now)*.7,y=p.y-30;block(x,y,48,38,'#e6a51e');for(let i=0;i<4;i++)block(x+i*12,y-10,11,20,'#ffc833');block(x-9,y+10,20,19,'#ffb900')}else{eventKind=0;if(throws>=5)throws=0}}
 };
 const originalBG=roomBG;
 roomBG=function(){originalBG();let cols=['#9a7354','#b59368','#746f9b','#6296a2','#678a63'];for(let y=25;y<390;y+=30)for(let x=(y%60?0:-15);x<360;x+=45){R(x,y,Math.min(43,360-x),2,'#00000018');R(x,y,2,27,'#ffffff22')}windowAt(105,65,150,155);

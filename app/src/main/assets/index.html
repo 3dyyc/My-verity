@@ -22,9 +22,9 @@ function item(i,x,y,scale=1){g.save();g.translate(x,y);g.scale(scale,scale);if(i
 function draw(t){roomBG();let y=450,now=performance.now(),dt=now-start;
 if(!opened){let bounce=Math.abs(Math.sin(now/260))*10;g.save();g.translate(Math.sin(now/65)*3,-bounce);face(180,437,42,false);box(180,449);g.restore()}
 else if(anim && dt<1700){let p=dt/1700;if(p<.38){let q=p/.38;g.save();g.translate(0,-Math.sin(q*Math.PI/2)*210);box(180,449);g.restore();face(180,90+q*95,43,false)}else{let q=(p-.38)/.62;let yy=185+q*270;if(q>.75)yy-=Math.sin((q-.75)*Math.PI*4)*32;face(180,yy,43,q>.88);for(let i=0;i<30;i++){let a=i*2.4;R(180+Math.cos(a)*q*120,260+q*210+Math.sin(a)*q*80,9,9,i%2?'#b4844d':'#d6a86e')}}}
-else{anim=0;let pos=pose(now);if(angry())flames(pos.x,pos.y);face(pos.x,pos.y,58,!pos.closed);if(pos.mouth)E(pos.x,pos.y+24,15,12,'#341d1a');if(pos.thought)thought(pos.x,pos.y); }
+else{anim=0;g.save();if(angry())g.translate(Math.sin(now*.09)*6,Math.cos(now*.11)*5);let pos=pose(now);if(angry())flames(pos.x,pos.y);face(pos.x,pos.y,petRadius(now),!pos.closed);if(pos.closed)blanket(pos.x,pos.y);if(s.health<5)thermo(pos.x,pos.y);if(pos.mouth)E(pos.x,pos.y+24,15,12,'#341d1a');if(pos.thought)thought(pos.x,pos.y);else if(!pos.closed)statusThought(pos.x,pos.y);g.restore(); }
 if(room===1&&opened&&!anim){s.bag.slice(0,4).forEach((id,j)=>{if(!drag||drag.j!==j)item(id,51+j*86,386,1.15)})}
-extras(now);requestAnimationFrame(draw)}
+extras(now);toiletScene(now);requestAnimationFrame(draw)}
 function close(){mode='';$('overlay').hidden=true;$('panel').innerHTML=''}function button(p,t,fn){let b=document.createElement('button');b.textContent=t;b.onclick=fn;p.append(b)}function panel(m){close();mode=m;let p=$('panel');$('overlay').hidden=false;let h=document.createElement('h2');h.textContent=m==='shop'?'Магазин':m==='bag'?'Сумка':'Игровая зона';p.append(h);button(p,'Закрыть',close);
 if(m==='shop')items.forEach(([n,price],i)=>button(p,n+' · '+price+' 🪙',()=>{if(s.coins<price){$('hint').textContent='Не хватает монет';return}s.coins-=price;s.bag.push(i);save();if(room!==1)go(1);close()}));
 if(m==='bag')s.bag.forEach((id,j)=>button(p,items[id][0],()=>use(j)));
@@ -68,8 +68,8 @@ function weather(x,y,w,h){let a=sky(),t=performance.now()/1000;g.save();g.beginP
 if(Math.floor(t/90)%5===2)for(let i=0;i<22;i++){let xx=x+((i*31+t*25)%w),yy=y+((i*17+t*95)%h);R(xx,yy,2,9,'#a8c9ef')}
 if(Math.floor(t/45)%4===1){let xx=x+(t*22)%w;R(xx,y+30,9,3,'#403d3a');R(xx+4,y+27+Math.sin(t*9)*3,4,4,'#403d3a')}g.restore()}
 function angry(){return performance.now()<angryUntil}
-function pose(now){let x=180,y=room===1?330:438+Math.sin(now/650)*3,closed=false,thought=false;if(room===2&&bedAt){let p=Math.min(1,(now-bedAt)/850);x=180-100*p;y=438-105*p-Math.abs(Math.sin(p*Math.PI*3))*22;if(p===1){closed=sky().night;thought=!closed}}return {x,y,closed,mouth:!!drag&&near(drag,x,y),thought}}
-function near(d,x,y){return Math.hypot(d.x-x,d.y-(y+24))<65}
+function pose(now){let x=180,y=room===1?330:438+Math.sin(now/650)*3,closed=false,thought=false;if(room===2&&bedAt){let p=Math.min(1,(now-bedAt)/850);x=180-100*p;y=438-105*p-Math.abs(Math.sin(p*Math.PI*3))*22;if(p===1){closed=true;thought=false}}return {x,y,closed,mouth:!!drag&&near(drag,x,y),thought}}
+function near(d,x,y){return Math.hypot(d.x-x,d.y-(y+petRadius(performance.now())*.4))<65}
 function thought(x,y){g.fillStyle='#fff';g.fillRect(7,208,210,48);E(82,264,7,7,'white');g.fillStyle='#222';g.font='bold 14px system-ui';g.fillText('Я не буду спать ещё не вечер!',13,237)}
 function flames(x,y){let t=performance.now()/90;for(let i=0;i<14;i++){let a=i*2.4,xx=x+Math.cos(a)*63,yy=y+Math.sin(a)*58;P([[xx-12,yy+12],[xx-8,yy-12],[xx+Math.sin(t+i)*10,yy-30],[xx+13,yy+10]],i%2?'#a50018':'#210b16')}}
 function extras(now){if(room===2){block(268,30,8,35,'#66543e');block(246,62,54,30,light?'#e5ae58':'#65594a');R(253,88,40,8,light?'#ffdf84':'#423e38');if(!light)R(0,0,360,640,'#10142765')}if(room===0){let t=now/140;for(let i=0;i<4;i++){let xx=36+i*16;P([[xx,367],[xx+5,335+Math.sin(t+i)*8],[xx+14,365]],i%2?'#ffb32f':'#ff6826')}}
@@ -83,12 +83,30 @@ if(room===2&&p.x>230&&p.y<130){light=!light;return}
 if(room===2&&p.x<155&&p.y>250&&p.y<430){bedAt=performance.now();return}
 let pos=pose(performance.now());if(room===2&&bedAt){bedAt=0;return}
 if(room===4){panel('games');return}
-if(room===3){s.clean=Math.min(100,s.clean+20);save();return}
-if(Math.hypot(p.x-pos.x,p.y-pos.y)<65){let n=performance.now();faceHits=n-lastHit<2500?faceHits+1:1;lastHit=n;if(faceHits>10){angryUntil=n+3000;faceHits=0} s.happy=Math.min(100,s.happy+2);s.coins++;save()}
+if(room===3){if(p.x<145&&p.y>270&&p.y<430&&need&&!toiletAt){toiletAt=performance.now();need=false;returnAt=0;save()}return}
+if(Math.hypot(p.x-pos.x,p.y-pos.y)<petRadius(performance.now())+15){let n=performance.now();faceHits=n-lastHit<2500?faceHits+1:1;lastHit=n;if(faceHits>10){angryUntil=n+3000;faceHits=0} s.happy=Math.min(100,s.happy+rand(1,3));save()}
 });
 c.addEventListener('pointermove',e=>{if(drag&&drag.pid===e.pointerId)Object.assign(drag,coords(e))});
-c.addEventListener('pointerup',e=>{if(!drag||drag.pid!==e.pointerId)return;Object.assign(drag,coords(e));let pos=pose(performance.now());if(near(drag,pos.x,pos.y)){let [n,price,k,v]=items[drag.id];s.bag.splice(drag.j,1);s[k]=Math.min(100,s[k]+v);s.coins++;for(let i=0;i<18;i++)crumbs.push({x:pos.x,y:pos.y+24,vx:Math.cos(i*2.4)*65,vy:Math.sin(i*2.4)*55,t:performance.now(),col:items[drag.id][4]||'#e8a34d'});save();vibrate()}drag=null});
+c.addEventListener('pointerup',e=>{if(!drag||drag.pid!==e.pointerId)return;Object.assign(drag,coords(e));let pos=pose(performance.now());if(near(drag,pos.x,pos.y)){let [n,price,k,v]=items[drag.id];s.bag.splice(drag.j,1);if(k==='food')ate=true;s[k]=Math.min(100,s[k]+v);s.coins++;for(let i=0;i<18;i++)crumbs.push({x:pos.x,y:pos.y+24,vx:Math.cos(i*2.4)*65,vy:Math.sin(i*2.4)*55,t:performance.now(),col:items[drag.id][4]||'#e8a34d'});save();vibrate()}drag=null});
 c.addEventListener('pointercancel',()=>drag=null);
 const oldGo=go;go=function(i){bedAt=0;drag=null;transition=performance.now();oldGo(i)};
 document.addEventListener('click',e=>{if(e.target.closest('button'))vibrate()});
+</script><script>
+s.health??=100;s.level??=1;s.xp??=0;s.nextTick??=Date.now()+120000;s.nextHappy??=Date.now()+180000;s.nextToilet??=Date.now()+480000;
+let ate=false,need=false,toiletAt=0,oldRadius=24,rageAt=0;
+function rand(a,b){return Math.round((a+Math.random()*(b-a))*10)/10}
+function petRadius(t){let target=angry()?92:Math.min(56,24+(s.level-1)*3);oldRadius+=(target-oldRadius)*.12;return oldRadius}
+const originalFace=face;
+face=function(x,y,r,eyes=true){if(!angry()){g.save();if(s.food<=10){g.translate(x,y);g.scale(1.13,.77);g.translate(-x,-y)}originalFace(x,y,r,eyes);if(s.food<=10){E(x,y+r*.48,r*.22,r*.07,'#ffce00');g.strokeStyle='#302016';g.lineWidth=3;g.beginPath();g.arc(x,y+r*.68,r*.24,Math.PI*1.12,Math.PI*1.88);g.stroke()}g.restore();return}
+E(x+3,y+5,r,r,'#a96505');E(x,y,r,r,'#ffb900');for(let d of [-1,1]){E(x+d*r*.32,y-r*.12,r*.16,r*.18,'white');E(x+d*r*.28,y-r*.08,r*.085,r*.12,'#8e1010');P([[x+d*r*.12,y-r*.28],[x+d*r*.57,y-r*.49],[x+d*r*.52,y-r*.28],[x+d*r*.16,y-r*.14]],'#29120b')}g.strokeStyle='#32150d';g.lineWidth=r*.11;g.beginPath();g.moveTo(x-r*.48,y+r*.27);g.quadraticCurveTo(x,y+r*.76,x+r*.48,y+r*.27);g.stroke();};
+function blanket(x,y){block(x-38,y+10,77,32,'#8875ad');R(x-38,y+10,77,6,'#b5a6d7')}
+function thermo(x,y){R(x+18,y-5,8,25,'white');R(x+21,y+2,3,17,'#e43b38');E(x+22,y+21,6,6,'#e43b38')}
+function bubble(x,y,msg){g.font='bold 13px system-ui';let w=Math.min(340,g.measureText(msg).width+22),bx=Math.max(5,Math.min(355-w,x-w/2)),by=Math.max(120,y-95);g.fillStyle='white';g.beginPath();g.roundRect(bx,by,w,34,14);g.fill();E(x-12,by+40,5,5,'white');E(x-19,by+49,3,3,'white');g.fillStyle='#252525';g.fillText(msg,bx+11,by+22)}
+function statusThought(x,y){let msg=need?'Хочу в туалет...!':s.health<=10?'Подлечи меня':s.food<=10?'Я очень проголодался, покорми меня':s.happy<=5?'Мне скучно, давай поиграем?':s.health>=100?'Я здоров!':s.food>=100?'Я сыт как бык!':'';if(msg)bubble(x,y,msg)}
+let hint=$('hint');hint.style.cssText='top:5px;left:5px;background:#1b222ad9;min-width:135px;padding:6px;';hud=function(){hint.innerHTML='<div style="font-size:11px">Ур. '+s.level+' · '+s.level+' год</div>'+[['Здоровье',s.health,'#e45c65'],['Сытость',s.food,'#efaa43'],['Радость',s.happy,'#65ce78']].map(([n,v,col])=>'<div style="font-size:10px">'+n+' '+Math.round(v)+'</div><div style="height:6px;background:#444"><div style="height:100%;width:'+v+'%;background:'+col+'"></div></div>').join('');let coin=$('coin');if(!coin){coin=document.createElement('div');coin.id='coin';coin.style.cssText='position:absolute;right:7px;top:7px;background:#262a30dd;padding:5px;border-radius:8px;pointer-events:none';$('game').append(coin)}coin.innerHTML='<span style="display:inline-grid;place-items:center;background:#ffc928;border:2px solid #ae7612;color:#684300;border-radius:50%;width:23px;height:23px">V</span> '+s.coins+' V-coin'};
+function toiletScene(now){if(room!==3)return;if(toiletAt){let elapsed=now-toiletAt;if(elapsed<5000){R(15,252,110,163,'#668b95');block(21,258,98,148,'#9b7954');E(70,408,20,7,'#ffce00');return}toiletAt=0;returnAt=now;s.clean=100;save()}else if(returnAt){let p=Math.min(1,(now-returnAt)/850);if(p<1)face(75+105*p,420+18*p-Math.abs(Math.sin(p*12))*15,24);else returnAt=0}}
+let returnAt=0;
+setInterval(()=>{let now=Date.now();if(now>=s.nextTick){s.health=Math.max(0,s.health-rand(1,2.5));s.food=Math.max(0,s.food-rand(2,5));s.nextTick=now+120000}if(now>=s.nextHappy){s.happy=Math.max(0,s.happy-rand(1,3));s.nextHappy=now+180000}if(now>=s.nextToilet){need=true;s.nextToilet=now+(ate?300000:480000);ate=false}save()},1000);
+document.head.insertAdjacentHTML('beforeend','<style>nav button{background:#237b36;border-color:#5ac268}nav button.on{background:#35a44b}</style>');
+hud();
 </script></html>

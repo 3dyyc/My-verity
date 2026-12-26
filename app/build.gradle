@@ -1,0 +1,2 @@
+plugins { id 'com.android.application' }
+android { namespace 'game.verity'; compileSdk 35; defaultConfig { applicationId 'game.verity'; minSdk 23; targetSdk 34; versionCode 3; versionName '0.3' } }

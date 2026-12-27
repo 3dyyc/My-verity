@@ -165,7 +165,7 @@ c.addEventListener('pointercancel',()=>held=null);
 
 let squashUntil=0,shadowUntil=0,impactCount=0,impactX=0,impactY=0;
 const normalFace=face;
-face=function(x,y,r,eyes=true){if(eventKind===3&&performance.now()<squashUntil){g.save();g.translate(x,y+r*.65);g.scale(1.65,.27);g.translate(-x,-y-r*.65);normalFace(x,y,r,eyes);g.restore()}else normalFace(x,y,r,eyes)};
+face=function(x,y,r,eyes=true){if(eventKind===3){g.save();try{g.translate(x,y+r*.8);g.scale(1.65,.27);g.translate(-x,-y-r*.8);normalFace(x,y,r,false)}finally{g.restore()}}else normalFace(x,y,r,eyes)};
 const bgBeforeShadow=roomBG;
 roomBG=function(){bgBeforeShadow();if(shadowUntil>performance.now()){g.save();g.globalAlpha=.16;let p=pose(performance.now());E(p.x,p.y-55,32,42,'#17151e');P([[p.x-48,p.y+25],[p.x-27,p.y-42],[p.x+27,p.y-42],[p.x+48,p.y+25]],'#17151e');g.restore()}};
 const prevDraw=draw;

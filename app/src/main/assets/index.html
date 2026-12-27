@@ -152,7 +152,7 @@ if(!s.greeted&&!anim){s.greeted=true;save();greetUntil=now+4200}if(greetUntil>no
 let p=pose(now);
 if(eventKind===1){if(throws>=5&&!shadowUntil&&now-eventAt<100)shadowUntil=eventAt+3000;
 let x=p.x+petRadius(now)*.7,y=p.y-30;block(x,y,48,38,'#e6a51e');for(let i=0;i<4;i++)block(x+i*12,y-10,11,20,'#ffc833');block(x-9,y+10,20,19,'#ffb900')}
-if(eventKind===2||eventKind===3){let d=now-eventAt;for(let i=0;i<impactCount;i++){let q=eventKind===3?1:Math.max(0,Math.min(1,(d-i*65)/450));let x=p.x+(i-(impactCount-1)/2)*25,y=-100+(p.y-15+100)*q;block(x-55,y,110,35,'#555a64');P([[x-70,y],[x+70,y],[x+42,y+18],[x-42,y+18]],'#747b85')}}
+if(eventKind===2||eventKind===3){let d=now-eventAt;for(let i=0;i<impactCount;i++){let q=eventKind===3?1:Math.max(0,Math.min(1,(d-i*65)/450));let x=p.x+(i-(impactCount-1)/2)*25,y=-100+(p.y-15+100)*q;drawAnvil(x,y,1)}}
 };
 const originalBG=roomBG;
 roomBG=function(){originalBG();let cols=['#9a7354','#b59368','#746f9b','#6296a2','#678a63'];for(let y=25;y<390;y+=30)for(let x=(y%60?0:-15);x<360;x+=45){R(x,y,Math.min(43,360-x),2,'#00000018');R(x,y,2,27,'#ffffff22')}windowAt(105,65,150,155);
@@ -297,5 +297,39 @@ function wardrobeMenu(selected){
 const oldRoomBG=roomBG;roomBG=function(){oldRoomBG();if(room!==2)return;block(240,175,112,225,'#68482f');block(246,181,100,211,'#ae8052');R(294,185,4,202,'#704d35');for(let x of [251,303]){R(x,191,36,185,'#bf9361');R(x+3,195,30,176,'#ac8055');R(x+25,275,5,20,'#f3c76e')}R(235,169,122,12,'#d0a06c');R(245,397,15,12,'#60422d');R(331,397,15,12,'#60422d');};
 c.addEventListener('click',e=>{if(!opened||room!==2||mode)return;let p=coords(e);if(p.x>=232&&p.x<=360&&p.y>=165&&p.y<=410){e.stopImmediatePropagation();wardrobeMenu()}},true);
 
+
+/* Fitted clothing and sleeping layers */
+const priorFace=face;
+face=function(x,y,r,eyes=true){
+ if(room===2&&bedAt&&performance.now()-bedAt>=850){faceBase(x,y,r,eyes);return}
+ // The existing face wrapper also draws clothes. Replace it with a body-shaped garment.
+ faceBase(x,y,r,eyes);
+ if(!opened||anim)return;
+ let w=s.worn||{}, body=()=>{g.beginPath();g.ellipse(x,y,r,r,0,0,Math.PI*2);g.clip()};
+ for(let k of ['legs','shirt','dress','outer','feet','neck','head']){
+  let a=outfits[w[k]];if(!a)continue;let type=a[3],col=a[4],trim=a[5];g.save();
+  if(['legs','shirt','dress','outer','feet','neck'].includes(k)){
+   body();let top=k==='legs'?.56:k==='feet'?.73:k==='neck'?.12:k==='dress'?.26:.32;
+   let yy=y+r*top;
+   g.fillStyle=col;g.beginPath();g.moveTo(x-r*1.1,yy-r*.12);g.quadraticCurveTo(x,yy+r*.19,x+r*1.1,yy-r*.12);g.lineTo(x+r*1.1,y+r*1.1);g.lineTo(x-r*1.1,y+r*1.1);g.closePath();g.fill();
+   g.strokeStyle=trim;g.lineWidth=r*.09;g.beginPath();g.moveTo(x-r,yy-r*.08);g.quadraticCurveTo(x,yy+r*.23,x+r,yy-r*.08);g.stroke();
+   if(k==='neck'){R(x-r*.95,yy+r*.14,r*1.9,r*.17,trim);R(x+r*.34,yy+r*.15,r*.23,r*.43,col)}
+   if(k==='outer'||k==='shirt'){R(x-r*.05,yy+r*.18,r*.1,r*.48,trim)}
+   if(k==='feet'){R(x-r,y+r*.88,r*2,r*.12,trim)}
+  }else if(k==='head'){
+   if(type==='bow'){P([[x+r*.1,y-r*.87],[x+r*.08,y-r*1.27],[x+r*.55,y-r*1.05],[x+r*.9,y-r*1.28],[x+r*.9,y-r*.86]],col);E(x+r*.5,y-r*1.03,r*.12,r*.12,trim)}
+   else {g.fillStyle=col;g.beginPath();g.ellipse(x,y-r*.79,r*.78,r*.38,0,Math.PI,Math.PI*2);g.fill();R(x-r*.84,y-r*.82,r*1.68,r*.15,trim);if(type==='crown')P([[x-r*.65,y-r*.85],[x-r*.75,y-r*1.3],[x-r*.28,y-r*1.1],[x,y-r*1.5],[x+r*.28,y-r*1.1],[x+r*.75,y-r*1.3],[x+r*.65,y-r*.85]],col)}
+  }g.restore();
+ }
+};
+const priorExtras=extras;
+extras=function(now){priorExtras(now);};
+function drawAnvil(x,y,scale=1){g.save();g.translate(x,y);g.scale(scale,scale);
+ P([[-55,-12],[-34,-21],[34,-21],[44,-12],[65,-10],[49,0],[23,4],[17,20],[30,26],[32,33],[-35,33],[-32,26],[-17,20],[-22,4],[-44,1]],'#44494e');
+ P([[-55,-12],[-34,-21],[34,-21],[44,-12],[19,-7],[-34,-7]],'#a5a8aa');
+ P([[-44,1],[-22,4],[-17,20],[17,20],[23,4],[49,0],[19,-7],[-34,-7]],'#64696c');
+ R(-32,26,63,5,'#85898b');R(-29,-18,52,3,'#c4c6c7');g.restore()}
+const oldDraw=draw;
+// Replace the impact overlay in the source below instead of drawing over the scene.
 })();
 </script></html>

@@ -144,8 +144,8 @@ roomBG=function(){bgBeforeShadow();if(shadowUntil>performance.now()){g.save();g.
 const prevDraw=draw;
 draw=function(t){let now=performance.now();advance(now);
 if(eventKind===1&&now-eventAt>=3500){if(throws===3||throws>=5){eventKind=2;eventAt=now;impactCount=throws>=5?5:1}else eventKind=0}
-if(eventKind===2&&now-eventAt>=650){eventKind=3;eventAt=now;squashUntil=now+2000;vibrate()}
-if(eventKind===3&&now>=squashUntil){eventKind=0;if(throws>=5)throws=0}
+if(eventKind===2&&now-eventAt>=650){eventKind=3;eventAt=now;squashUntil=now+2000;vibrate();c.animate([{transform:'translate(0,0)'},{transform:'translate(-12px,8px)'},{transform:'translate(10px,-7px)'},{transform:'translate(-6px,4px)'},{transform:'translate(0,0)'}],{duration:480})}
+if(eventKind===3&&now>=squashUntil){eventKind=0;if(throws>=5)throws=0;c.animate([{transform:'translateY(0) scale(1.1,.9)'},{transform:'translateY(-28px) scale(.9,1.1)'},{transform:'translateY(0) scale(1,1)'}],{duration:420})}
 if(shadowUntil&&now>=shadowUntil)shadowUntil=0;
 prevDraw(t);if(!opened)return;
 if(!s.greeted&&!anim){s.greeted=true;save();greetUntil=now+4200}if(greetUntil>now)bubble(180,420,'Привет, я Верити! Твой лучший друг!');

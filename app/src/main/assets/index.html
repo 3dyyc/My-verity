@@ -89,7 +89,7 @@ function makeTile(grid,label,id,cat,fn){let b=document.createElement('button');b
 b.append(cv);let span=document.createElement('span');span.textContent=label;b.append(span);b.onclick=fn;grid.append(b)}
 const originalPanel=panel;panel=function(m){if(m!=='shop'&&!m.startsWith('cat'))return originalPanel(m);close();mode=m;let p=$('panel');$('overlay').hidden=false;let h=document.createElement('h2');h.textContent=m==='shop'?'Поляна торговца':cats[+m.slice(3)];p.append(h);let bar=document.createElement('div');p.append(bar);button(bar,m==='shop'?'Закрыть':'Назад',()=>{sound('nav');m==='shop'?close():panel('shop')});let grid=document.createElement('div');grid.className='grid';p.append(grid);
 if(m==='shop'){cats.forEach((n,i)=>makeTile(grid,n,null,i,()=>{sound('cat');panel('cat'+i)}))}else{let cat=+m.slice(3);if(cat===5){grid.replaceChildren();[['f','Женское'],['m','Мужское']].forEach(([sex,label])=>{let b=document.createElement('button');b.type='button';b.className='tile';b.style.cssText='min-height:145px;background:'+(sex==='f'?'#ad648a':'#487ca9')+';touch-action:manipulation';let icon=document.createElement('div');icon.innerHTML=sex==='f'?'<svg width="64" height="76" viewBox="0 0 64 76"><circle cx="32" cy="12" r="10" fill="white"/><path d="M22 27H42L55 52H41V73H33V52H30V73H22V52H9Z" fill="white"/></svg>':'<svg width="64" height="76" viewBox="0 0 64 76"><circle cx="32" cy="12" r="10" fill="white"/><path d="M15 27H49V50H42V73H34V50H30V73H22V50H15Z" fill="white"/></svg>';let caption=document.createElement('span');caption.textContent=label;b.append(icon,caption);b.onclick=()=>openClothingCollection(sex);grid.append(b)});return}groups[cat].forEach(id=>makeTile(grid,items[id][0]+' · '+items[id][1]+' 🪙',id,cat,()=>{if(s.coins<items[id][1]){$('hint').textContent='Не хватает монет';return}sound('buy');s.coins-=items[id][1];s.bag.push(id);save();$('hint').textContent='Куплено: '+items[id][0]}))}};
-$('nav').addEventListener('click',()=>sound('nav'));c.addEventListener('click',()=>sound('pet'));
+c.addEventListener('click',()=>sound('pet'));
 
 
 let drag=null,crumbs=[],rage=0,angryUntil=0,bedAt=0,light=true,transition=0,faceHits=0,lastHit=0;
@@ -205,7 +205,7 @@ function rbNew(){return Math.floor(Math.random()*15)}
 function rbMatches(arr){let m=new Set();for(let i=0;i<64;i++){let x=i%8,y=Math.floor(i/8);for(let d of [1,8]){if(d===1&&x>5||d===8&&y>5)continue;if(arr[i]===arr[i+d]&&arr[i]===arr[i+2*d]){m.add(i);m.add(i+d);m.add(i+2*d)}}}return [...m]}
 function rbPossible(){for(let i=0;i<64;i++)for(let d of [1,8]){let j=i+d;if(j>=64||d===1&&i%8===7)continue;[rb[i],rb[j]]=[rb[j],rb[i]];let m=rbMatches(rb);[rb[i],rb[j]]=[rb[j],rb[i]];if(m.length)return [i,j]}return []}
 function rbFill(){do{rb=[];for(let i=0;i<64;i++){let v;do{v=rbNew()}while(i%8>=2&&rb[i-1]===v&&rb[i-2]===v||i>=16&&rb[i-8]===v&&rb[i-16]===v);rb.push(v)}}while(!rbPossible().length)}
-function rbStartGame(){rbReward=0;rbFill();rbSel=-1;rbMoves=0;rbAnim=0;rbHints=3;rbHint=[];rbPhase='';rbLast=performance.now();gameCanvas('rainbow');skateCanvas.onpointerdown=e=>{let b=skateCanvas.getBoundingClientRect(),x=(e.clientX-b.left)*360/b.width,y=(e.clientY-b.top)*640/b.height;if(y<55&&x>290){skateMenu();return}if(rbPhase||rbAnim)return;if(y<65&&x<110){if(rbHints>0){rbHint=rbPossible();if(rbHint.length)rbHints--}return}let col=Math.floor((x-20)/40),row=Math.floor((y-150)/40);if(col<0||col>7||row<0||row>7)return;let i=row*8+col;if(rbSel<0){rbSel=i;return}if(rbSel===i){rbSel=-1;return}if(Math.abs(rbSel%8-col)+Math.abs(Math.floor(rbSel/8)-row)!==1){rbSel=i;return}[rb[i],rb[rbSel]]=[rb[rbSel],rb[i]];rbMatched=rbMatches(rb);if(!rbMatched.length){[rb[i],rb[rbSel]]=[rb[rbSel],rb[i]];rbSel=-1;return}rbSel=-1;rbHint=[];rbLast=rbStart=performance.now();rbAnim=1;vibrate()};skateFrame=requestAnimationFrame(rbTick)}
+function rbStartGame(){rbReward=0;rbFill();rbSel=-1;rbMoves=0;rbAnim=0;rbHints=3;rbHint=[];rbPhase='';rbLast=performance.now();gameCanvas('rainbow');skateCanvas.onpointerdown=e=>{let b=skateCanvas.getBoundingClientRect(),x=(e.clientX-b.left)*360/b.width,y=(e.clientY-b.top)*640/b.height;if(y<55&&x>290){skateMenu();return}if(rbPhase||rbAnim)return;if(y<65&&x<110){if(rbHints>0){rbHint=rbPossible();if(rbHint.length)rbHints--}return}let col=Math.floor((x-20)/40),row=Math.floor((y-150)/40);if(col<0||col>7||row<0||row>7)return;let i=row*8+col;if(rbSel<0){rbSel=i;return}if(rbSel===i){rbSel=-1;return}if(Math.abs(rbSel%8-col)+Math.abs(Math.floor(rbSel/8)-row)!==1){rbSel=i;return}[rb[i],rb[rbSel]]=[rb[rbSel],rb[i]];rbMatched=rbMatches(rb);if(!rbMatched.length){[rb[i],rb[rbSel]]=[rb[rbSel],rb[i]];rbSel=-1;return}rbSel=-1;rbHint=[];rbLast=rbStart=performance.now();rbAnim=1;sound('bounce');vibrate()};skateFrame=requestAnimationFrame(rbTick)}
 
 let rbStage=0,rbPieces=[],rbWorkers=0,rbTarget=0,rbCount=0;
 function rbTick(t){
@@ -228,7 +228,7 @@ function rbTick(t){
  if(rbAnim===2){for(let i=0;i<rbPieces.length;i++){let p=rbPieces[i];if(q<.35)rect(p.x,480,8,8,p.c);else if(q>.65){let z=(q-.65)/.35;rect(p.x+(px-p.x)*z,480+(py-35-480)*z,7,7,p.c)}}}
  pet(40,535-Math.abs(Math.sin(t/250))*3,25);rect(24,527,32,6,'#171717');label('Время: '+Math.max(0,Math.ceil((30000-(t-rbLast))/1000)),15,590,18,'#503a24');
  }
- if(rbPhase&&(rbPhase==='lose'||t-rbWin>=5000)){let won=rbPhase==='win',reward=rbReward;s.coins+=reward;save();menuBase(won?'Победа!':'Время вышло');skateMode='result';skateUI.append(document.createTextNode('Награда: '+reward+' монет'),skateButton('Заново',rbStartGame),skateButton('Выбор игр',skateMenu));rbReward=0;return}
+ if(rbPhase&&(rbPhase==='lose'||t-rbWin>=5000)){let won=rbPhase==='win',reward=rbReward;sound(won?'win':'lose');s.coins+=reward;save();menuBase(won?'Победа!':'Время вышло');skateMode='result';skateUI.append(document.createTextNode('Награда: '+reward+' монет'),skateButton('Заново',rbStartGame),skateButton('Выбор игр',skateMenu));rbReward=0;return}
  skateFrame=requestAnimationFrame(rbTick)
 }
 function skateMenu(){skateMode='menu';menuBase('Мини-игры');let b=skateButton('Вери-Скейт',()=>gameDetail(false));b.innerHTML=skateIcon()+'<br>Вери-Скейт';let c=skateButton('Найди Верити',()=>gameDetail(true));c.innerHTML=cupIcon()+'<br>Найди Верити';let d=skateButton('Радужный Верити',()=>gameDetail(2));d.innerHTML=rainbowIcon()+'<br>Радужный Верити';let soon=document.createElement('div');soon.textContent='Скоро новые игры!';soon.style.cssText='padding:14px;text-align:center;border-radius:14px;background:#ffe5a0;color:#62431e;font-weight:bold';skateUI.append(b,c,d,soon,skateButton('Выйти',skateExit))}
@@ -259,7 +259,7 @@ function skateStart(){
  for(let i=0;i<coins.length;i++){let x=(i+1)*105-skateDist+120,cy=239;if(!coins[i]&&Math.abs(x-120)<24&&Math.abs(cy-(239-skateY))<19){coins[i]=true;sound('buy');skateCoins++;s.coins++;save();fx.push({t:0,x:120,y:cy});vibrate()}if(!coins[i]&&x>-15&&x<655){circ(x,cy,12,'#b27c19');circ(x,cy-2,9,'#ffd12a')}}
  let y=235-skateY+(skateMode==='fall'?skateFall*skateFall*1200:0);pet(120,y-20,24);rect(86,y+5,68,7,'#d72b34');circ(98,y+16,7,'#151515');circ(143,y+16,7,'#151515');
  fx=fx.filter(f=>f.t<.55);for(let f of fx){f.t+=dt;sg.globalAlpha=Math.max(0,1-f.t/.55);label('+1',f.x,f.y-50*f.t,23,'#ffd12a');sg.globalAlpha=1}
- label('Монеты: '+skateCoins,12,30,20,'#503a24');label('☰',600,30,22,'#503a24');if(skateMode==='fall'&&skateFall>1.1){skateResult();return}skateFrame=requestAnimationFrame(tick)}
+ label('Монеты: '+skateCoins,12,30,20,'#503a24');label('☰',600,30,22,'#503a24');if(skateMode==='fall'&&skateFall>1.1){sound('lose');skateResult();return}skateFrame=requestAnimationFrame(tick)}
  skateFrame=requestAnimationFrame(tick)
 }
 function skateResult(){menuBase('Игра окончена');skateMode='result';skateUI.append(document.createTextNode('Монеты: '+skateCoins),skateButton('Заново',skateStart),skateButton('Выбор игр',skateMenu),skateButton('Выйти',skateExit))}
@@ -267,7 +267,7 @@ function cupBegin(){cupLevel=1;cupPrize=0;cupRound()}
 function cupRound(){gameCanvas('cups');cupState='show';cupStart=performance.now();let n=cupLevel+2;cupList=Array.from({length:n},(_,i)=>i);cupTarget=0;cupPick=-1;cupMoves=[];let count=5+cupLevel;for(let i=0;i<count;i++){let a=Math.floor(Math.random()*n),b=(a+1+Math.floor(Math.random()*(n-1)))%n;cupMoves.push([a,b])}skateCanvas.onpointerdown=e=>{let b=skateCanvas.getBoundingClientRect(),x=(e.clientX-b.left)*360/b.width,y=(e.clientY-b.top)*640/b.height;if((e.clientX-b.left)/b.width>.85&&(e.clientY-b.top)/b.height<.09){skateMenu();return}if(cupState!=='guess')return;if(y<180||y>490)return;let n=cupList.length,idx=Math.round((x-180)/(300/n)+(n-1)/2);if(idx<0||idx>=n)return;sound('cup');cupPick=idx;cupState='reveal';cupStart=performance.now();if(cupList[idx]===0){let reward=2*(cupLevel-1)||2;cupPrize+=reward;vibrate()} };skateFrame=requestAnimationFrame(cupTick)}
 function cupTick(t){if(skateMode!=='cups')return;let elapsed=t-cupStart,n=cupList.length;let pos=i=>180+(i-(n-1)/2)*(300/n);let lift=1,shiftA=-1,shiftB=-1,frac=0;if(cupState==='show'&&elapsed>1800){cupState='shuffle';cupStart=t;elapsed=0}
 if(cupState==='shuffle'){lift=Math.max(0,1-elapsed/450);let dur=Math.max(3000,5200-(cupLevel-1)*300),steps=cupMoves.length;let p=Math.min(1,elapsed/dur)*steps;let k=Math.min(steps-1,Math.floor(p));while(cupList._done===undefined)cupList._done=0;while(cupList._done<k){let [a,b]=cupMoves[cupList._done++];[cupList[a],cupList[b]]=[cupList[b],cupList[a]]}if(elapsed>=dur){while(cupList._done<steps){let [a,b]=cupMoves[cupList._done++];[cupList[a],cupList[b]]=[cupList[b],cupList[a]]}cupState='guess';lift=0}else{[shiftA,shiftB]=cupMoves[k];frac=(1-Math.cos((p-k)*Math.PI))/2;lift=0}}
-if(cupState==='guess')lift=0;if(cupState==='reveal'){lift=1;if(elapsed>1400){if(cupList[cupPick]===0){cupLevel++;cupRound();return}else{ s.coins+=cupPrize;save();menuBase('Игра окончена');skateMode='result';skateUI.append(document.createTextNode('Награда: '+cupPrize+' монет'),skateButton('↻ Заново',cupBegin),skateButton('☰ Выбор игр',skateMenu),skateButton('Выйти',skateExit));return}}}
+if(cupState==='guess')lift=0;if(cupState==='reveal'){lift=1;if(elapsed>1400){if(cupList[cupPick]===0){sound('win');cupLevel++;cupRound();return}else{ sound('lose');s.coins+=cupPrize;save();menuBase('Игра окончена');skateMode='result';skateUI.append(document.createTextNode('Награда: '+cupPrize+' монет'),skateButton('↻ Заново',cupBegin),skateButton('☰ Выбор игр',skateMenu),skateButton('Выйти',skateExit));return}}}
 rect(0,0,360,640,'#e8c78b');for(let j=0;j<16;j++)for(let i=0;i<9;i++){rect(i*45-(j%2)*20,j*42,43,40,(i+j)%2?'#e7c68b':'#dfbc80');rect(i*45+5,j*42+8,9,3,'#f3d9a5')}
 label('Уровень '+cupLevel,15,35,20,'#64492d');label('☰',320,35,22,'#64492d');label(cupState==='guess'?'Где Верити?':cupState==='reveal'?'Проверяем...':'Следи за Верити!',85,125,23,'#64492d');
 let cols=['#ffce00','#a455df','#e94848','#19191d','#42a9dc','#55bb6c','#ff8a36'];for(let i=0;i<n;i++){let x=pos(i);if(i===shiftA)x+=(pos(shiftB)-x)*frac;if(i===shiftB)x+=(pos(shiftA)-x)*frac;let id=cupList[i],r=Math.min(24,125/n);if(lift>0)pet(x,430,r,cols[id%cols.length],id===3?'white':'#171717');let y=410-lift*120;sg.fillStyle='#2378c8';sg.beginPath();sg.moveTo(x-23,y);sg.lineTo(x+23,y);sg.lineTo(x+29,y+75);sg.lineTo(x-29,y+75);sg.closePath();sg.fill();rect(x-23,y,46,6,'#71b9f4')}
@@ -382,5 +382,25 @@ function drawAnvil(x,y,scale=1){g.save();g.translate(x,y);g.scale(scale,scale);
  R(-32,26,63,5,'#85898b');R(-29,-18,52,3,'#c4c6c7');g.restore()}
 const oldDraw=draw;
 // Replace the impact overlay in the source below instead of drawing over the scene.
+
+document.addEventListener('pointerdown',()=>audioReady(),{capture:true,once:true});
+document.addEventListener('click',e=>{if(e.target.closest('button'))sound('button')},true);
+let musicMode='',musicBeat=0,moveX=180,moveY=438,moveAt=0;
+const tunes={run:[60,64,67,72,67,64,62,67,59,62,67,71,67,62,60,64],cups:[69,72,76,72,67,71,74,71,65,69,72,69,67,71,74,67],rainbow:[60,67,64,72,67,64,62,69,65,74,69,65,64,71,67,72]};
+setInterval(()=>{
+ let mode=skateMode;if(document.hidden||!tunes[mode]||!audio||audio.state!=='running'){musicMode='';return}
+ if(mode!==musicMode){musicMode=mode;musicBeat=0}
+ let seq=tunes[mode],n=seq[musicBeat%seq.length],freq=440*Math.pow(2,(n-69)/12);
+ tone(freq,freq,.20,mode==='cups'?'sine':'triangle',.023);
+ if(musicBeat%2===0){let bass=mode==='run'?110:mode==='cups'?146.83:130.81;tone(bass,bass,.16,'sine',.018)}
+ musicBeat++;
+},260);
+const drawBeforeMotion=draw;
+draw=function(t){
+ if(opened&&!anim&&!document.hidden&&!skateMode){let now=performance.now(),p=pose(now);let moving=(room===2&&!!(bedAt||wakeAt))||(room===3&&!!toiletAt);
+ if(moving&&Math.hypot(p.x-moveX,p.y-moveY)>3&&now-moveAt>260){sound('slime');moveAt=now}
+ moveX=p.x;moveY=p.y}
+ drawBeforeMotion(t);
+};
 })();
 </script></html>

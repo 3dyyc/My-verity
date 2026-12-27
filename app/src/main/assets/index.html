@@ -360,13 +360,21 @@ face=function(x,y,r,eyes=true){
  for(let k of ['legs','shirt','dress','outer','feet','neck','head']){
   let a=outfits[w[k]];if(!a)continue;let type=a[3],col=a[4],trim=a[5];g.save();
   if(['legs','shirt','dress','outer','feet','neck'].includes(k)){
-   body();let top=k==='legs'?.56:k==='feet'?.73:k==='neck'?.12:k==='dress'?.26:.32;
-   let yy=y+r*top;
-   g.fillStyle=col;g.beginPath();g.moveTo(x-r*1.1,yy-r*.12);g.quadraticCurveTo(x,yy+r*.19,x+r*1.1,yy-r*.12);g.lineTo(x+r*1.1,y+r*1.1);g.lineTo(x-r*1.1,y+r*1.1);g.closePath();g.fill();
-   g.strokeStyle=trim;g.lineWidth=r*.09;g.beginPath();g.moveTo(x-r,yy-r*.08);g.quadraticCurveTo(x,yy+r*.23,x+r,yy-r*.08);g.stroke();
-   if(k==='neck'){R(x-r*.95,yy+r*.14,r*1.9,r*.17,trim);R(x+r*.34,yy+r*.15,r*.23,r*.43,col)}
-   if(k==='outer'||k==='shirt'){R(x-r*.05,yy+r*.18,r*.1,r*.48,trim)}
-   if(k==='feet'){R(x-r,y+r*.88,r*2,r*.12,trim)}
+   // Garments sit below the smile, not across the face.
+   g.translate(x,y);g.scale(r,r);
+   function shape(points,color){g.fillStyle=color;g.beginPath();points.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.fill()}
+   function line(points,color,width=.035){g.strokeStyle=color;g.lineWidth=width;g.lineJoin='round';g.beginPath();points.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.stroke()}
+   if(k==='neck'){shape([[-.76,.64],[.76,.64],[.68,.78],[-.68,.78]],col);shape([[.32,.72],[.53,.72],[.49,.94],[.29,.94]],trim)}
+   else if(k==='feet'){for(let side of [-1,1]){g.fillStyle=col;g.beginPath();g.ellipse(side*.35,.88,.25,.12,0,0,Math.PI*2);g.fill();line([[side*.35-.17,.91],[side*.35+.17,.91]],trim)}}
+   else if(k==='legs'){shape([[-.65,.72],[.65,.72],[.52,.98],[.09,.98],[0,.85],[-.09,.98],[-.52,.98]],col);line([[-.61,.76],[.61,.76]],trim)}
+   else {let wide=k==='outer'?.78:.7;let bottom=k==='dress'?.78:.57;
+    shape([[-wide,.67],[-.45,.62],[-.22,.69],[.22,.69],[.45,.62],[wide,.67],[wide+.05,.81],[.52,.83],[bottom,.97],[-bottom,.97],[-.52,.83],[-wide-.05,.81]],col);
+    line([[-.45,.64],[-.22,.72],[.22,.72],[.45,.64]],trim,.045);
+    line([[-bottom,.95],[bottom,.95]],trim,.04);
+    if(k==='outer'){shape([[-.42,.65],[-.08,.72],[-.23,.83]],trim);shape([[.42,.65],[.08,.72],[.23,.83]],trim);line([[0,.73],[0,.96]],trim);for(let z of [-1,1])line([[z*.24,.85],[z*.47,.85]],trim)}
+    if(k==='shirt'){line([[-.52,.73],[-.48,.83]],trim);line([[.52,.73],[.48,.83]],trim)}
+    if(k==='dress'){shape([[-.47,.78],[.47,.78],[.64,.94],[-.64,.94]],col);line([[-.48,.79],[.48,.79]],trim,.055);shape([[-.08,.78],[0,.72],[.08,.78],[0,.84]],trim)}
+   }
   }else if(k==='head'){
    if(type==='bow'){P([[x+r*.1,y-r*.87],[x+r*.08,y-r*1.27],[x+r*.55,y-r*1.05],[x+r*.9,y-r*1.28],[x+r*.9,y-r*.86]],col);E(x+r*.5,y-r*1.03,r*.12,r*.12,trim)}
    else {g.fillStyle=col;g.beginPath();g.ellipse(x,y-r*.79,r*.78,r*.38,0,Math.PI,Math.PI*2);g.fill();R(x-r*.84,y-r*.82,r*1.68,r*.15,trim);if(type==='crown')P([[x-r*.65,y-r*.85],[x-r*.75,y-r*1.3],[x-r*.28,y-r*1.1],[x,y-r*1.5],[x+r*.28,y-r*1.1],[x+r*.75,y-r*1.3],[x+r*.65,y-r*.85]],col)}

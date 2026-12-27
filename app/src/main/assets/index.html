@@ -70,7 +70,7 @@ case 'bounce':tone(190,85,.09,'triangle',.09);noise(.06,.08,450);break;
 case 'box':noise(.12,.14,450);tone(120,55,.15,'sine',.12);break;
 case 'slime':tone(220,480,.13,'sine',.06);tone(430,190,.11,'sine',.045,.09);break;
 case 'eat':for(let i=0;i<4;i++){noise(.085,.15,750,i*.10);tone(155,85,.09,'triangle',.08,i*.10)}break;
-case 'angry':tone(110,48,.65,'sawtooth',.09);tone(75,35,.6,'triangle',.09);noise(.45,.09,330);break;
+case 'roar':tone(105,42,.8,'sawtooth',.13);tone(165,55,.65,'triangle',.1);noise(.55,.13,420);break;case 'angry':tone(110,48,.65,'sawtooth',.09);tone(75,35,.6,'triangle',.09);noise(.45,.09,330);break;
 case 'anvil':[110,215,390,680,1030].forEach((f,i)=>tone(f,f*.78,.85-i*.08,'triangle',.11/(1+i*.25),0,true));noise(.2,.2,1800);break;
 case 'recover':tone(160,700,.32,'sine',.08);break;
 case 'glass':tone(1450,1250,.12,'sine',.06);tone(2100,1800,.08,'sine',.035,.035);break;
@@ -156,7 +156,7 @@ f.x+=f.vx*dt;f.y+=f.vy*dt;
 if(f.x<l||f.x>h){if(t-lastBounce>55){sound('bounce');lastBounce=t}f.x=Math.max(l,Math.min(h,f.x));f.vx*=-1.06}
 if(f.y<top||f.y>bot){if(t-lastBounce>55){sound('bounce');lastBounce=t}f.y=Math.max(top,Math.min(bot,f.y));f.vy*=-1.06}
 f.vx*=Math.pow(.998,dt*60);f.vy*=Math.pow(.998,dt*60);
-if(t-f.start>=f.duration){flight=null;angryUntil=t+3500;eventAt=t;eventKind=1;sound('angry');}}
+if(t-f.start>=f.duration){flight=null;angryUntil=t+3500;eventAt=t;eventKind=1;sound('roar');}}
 c.addEventListener('pointerdown',e=>{if(!opened||flight||eventKind)return;let p=coords(e),t=performance.now();if(room===3&&p.x<145&&p.y>270&&p.y<430&&!need)return;
 if(pointInPet(p)&&!drag){held={...p,first:p,t,pid:e.pointerId,vx:0,vy:0,moved:false};c.setPointerCapture(e.pointerId)}});
 c.addEventListener('pointermove',e=>{if(!held||held.pid!==e.pointerId)return;let p=coords(e),t=performance.now(),dt=Math.max(12,t-held.t);held.vx=(p.x-held.x)*1000/dt;held.vy=(p.y-held.y)*1000/dt;held.moved ||= Math.hypot(p.x-held.first.x,p.y-held.first.y)>15;Object.assign(held,p,{t})});
@@ -171,7 +171,7 @@ roomBG=function(){bgBeforeShadow();if(shadowUntil>performance.now()){g.save();g.
 const prevDraw=draw;
 draw=function(t){let now=performance.now();advance(now);
 if(eventKind===1&&now-eventAt>=3500){if(throws===3||throws>=5){eventKind=2;eventAt=now;impactCount=throws>=5?5:1}else eventKind=0}
-if(eventKind===2&&now-eventAt>=650){eventKind=3;eventAt=now;squashUntil=now+2000;sound('anvil');vibrate();c.animate([{transform:'translate(0,0)'},{transform:'translate(-12px,8px)'},{transform:'translate(10px,-7px)'},{transform:'translate(-6px,4px)'},{transform:'translate(0,0)'}],{duration:480})}
+if(eventKind===2&&now-eventAt>=650){eventKind=3;eventAt=now;squashUntil=now+2000;sound('anvil');sound('bounce');vibrate();c.animate([{transform:'translate(0,0)'},{transform:'translate(-12px,8px)'},{transform:'translate(10px,-7px)'},{transform:'translate(-6px,4px)'},{transform:'translate(0,0)'}],{duration:480})}
 if(eventKind===3&&now>=squashUntil){eventKind=0;if(throws>=5)throws=0;sound('recover');c.animate([{transform:'translateY(0) scale(1.1,.9)'},{transform:'translateY(-28px) scale(.9,1.1)'},{transform:'translateY(0) scale(1,1)'}],{duration:420})}
 if(shadowUntil&&now>=shadowUntil)shadowUntil=0;
 prevDraw(t);if(!opened)return;
@@ -201,7 +201,7 @@ function rainbowIcon(){return '<svg viewBox="0 0 120 90" width="100" height="75"
 
 let rb=[],rbSel=-1,rbMoves=0,rbAnim=0,rbStart=0,rbMatched=[],rbHints=3,rbLast=0,rbHint=[],rbPhase='',rbWin=0,rbReward=0;
 const blockCols=['#858585','#a27a4b','#696969','#b79b70','#76543b','#9c9b96','#a5a5a5','#c6a975','#71583e','#ad8054','#656665','#b2a08a','#947b63','#a58b60','#777b79'];
-function rbNew(){return Math.floor(Math.random()*15)}
+function pixelBlock(x,y,w,h,base,grass=false){rect(x,y,w,h,'#33291f');rect(x+2,y+2,w-4,h-4,base);for(let i=0;i<20;i++){let xx=x+3+(i*17+7)%Math.max(1,w-9),yy=y+3+(i*11+3)%Math.max(1,h-9);rect(xx,yy,4,3,i%2?'#ffffff30':'#00000030')}if(grass){rect(x+2,y+2,w-4,8,'#5eaa32');for(let i=0;i<w-5;i+=5)rect(x+3+i,y+4,4,5+(i%3)*2,i%2?'#91ce4b':'#70ba38')}}function rbNew(){return Math.floor(Math.random()*15)}
 function rbMatches(arr){let m=new Set();for(let i=0;i<64;i++){let x=i%8,y=Math.floor(i/8);for(let d of [1,8]){if(d===1&&x>5||d===8&&y>5)continue;if(arr[i]===arr[i+d]&&arr[i]===arr[i+2*d]){m.add(i);m.add(i+d);m.add(i+2*d)}}}return [...m]}
 function rbPossible(){for(let i=0;i<64;i++)for(let d of [1,8]){let j=i+d;if(j>=64||d===1&&i%8===7)continue;[rb[i],rb[j]]=[rb[j],rb[i]];let m=rbMatches(rb);[rb[i],rb[j]]=[rb[j],rb[i]];if(m.length)return [i,j]}return []}
 function rbFill(){do{rb=[];for(let i=0;i<64;i++){let v;do{v=rbNew()}while(i%8>=2&&rb[i-1]===v&&rb[i-2]===v||i>=16&&rb[i-8]===v&&rb[i-16]===v);rb.push(v)}}while(!rbPossible().length)}
@@ -222,7 +222,7 @@ function rbTick(t){
  if(rbPhase==='win'&&t-rbWin>1200){rect(0,0,360,640,'#9bdcf5');sg.fillStyle='#b88d53';sg.beginPath();sg.moveTo(20,440);sg.lineTo(180,160);sg.lineTo(340,440);sg.fill();label('Победа! Пирамида собрана!',30,110,23,'#503a24');for(let j=0;j<4;j++)pet(45+j*85,505-Math.abs(Math.sin(t/180+j))*22,23,j?'#19191d':'#ffce00',j?'white':'#171717')}
  else{
  label('💡 '+rbHints,12,32,20,'#503a24');label('☰',320,32,22,'#503a24');label('Построено: '+Math.min(100,rbMoves)+'/100',12,60,16,'#503a24');
- for(let i=0;i<64;i++){let x=20+i%8*40,y=150+Math.floor(i/8)*40;rect(x,y,38,38,rbSel===i||rbHint.includes(i)?'#fff2a1':'#795e43');if(rbAnim&&rbMatched.includes(i)){if(rbAnim===1){let p=Math.min(1,(t-rbStart)/650);for(let k=0;k<8;k++)rect(x+14+Math.cos(k*2)*p*18,y+12+p*p*35+Math.sin(k*2)*p*10,6,6,blockCols[rb[i]])}continue}rect(x+3,y+3,32,32,blockCols[rb[i]]);for(let k=0;k<7;k++)rect(x+5+(k*7+rb[i]*3)%25,y+6+(k*11+rb[i])%24,6,4,k%2?'#ffffff30':'#00000025')}
+ for(let i=0;i<64;i++){let x=20+i%8*40,y=150+Math.floor(i/8)*40;rect(x,y,38,38,rbSel===i||rbHint.includes(i)?'#fff2a1':'#795e43');if(rbAnim&&rbMatched.includes(i)){if(rbAnim===1){let p=Math.min(1,(t-rbStart)/650);for(let k=0;k<8;k++)rect(x+14+Math.cos(k*2)*p*18,y+12+p*p*35+Math.sin(k*2)*p*10,6,6,blockCols[rb[i]])}continue}pixelBlock(x+3,y+3,32,32,blockCols[rb[i]]);for(let k=0;k<7;k++)rect(x+5+(k*7+rb[i]*3)%25,y+6+(k*11+rb[i])%24,6,4,k%2?'#ffffff30':'#00000025')}
  let q=Math.min(1,elapsed/2800),travel=q<.35?q/.35:q<.65?1:1-(q-.65)/.35;
  for(let i=0;i<3;i++){let x=100+i*75,y=100;if(rbAnim===2){let dest=475-i*35;y=100+(dest-100)*travel-Math.abs(Math.sin(t/150+i))*7}pet(x,y,18,'#19191d','white');if(rbAnim===2&&q>.35)rect(x+12,y+5,13,16,'#a77b47')}
  if(rbAnim===2){for(let i=0;i<rbPieces.length;i++){let p=rbPieces[i];if(q<.35)rect(p.x,480,8,8,p.c);else if(q>.65){let z=(q-.65)/.35;rect(p.x+(px-p.x)*z,480+(py-35-480)*z,7,7,p.c)}}}
@@ -248,13 +248,13 @@ function skateStart(){
  skateUI.style.background='#17221b';skateTime=skateY=skateV=skateDist=skateCoins=skateFall=0;fx=[];obs=[];nextObs=550;lastCoin=0;let coins=[];
  skateCanvas.onpointerdown=e=>{let b=skateCanvas.getBoundingClientRect(),portrait=innerHeight>innerWidth;let x=portrait?(e.clientY-b.top)/b.height:(e.clientX-b.left)/b.width,y=portrait?1-(e.clientX-b.left)/b.width:(e.clientY-b.top)/b.height;if(x>.88&&y<.16){skateMenu();return}if(skateMode==='run'&&skateY===0){sound('jump');skateV=520;skateY=.1;vibrate()}};
  function tick(t){if(skateMode!=='run'&&skateMode!=='fall')return;let dt=Math.max(0,Math.min(.05,(t-skateLast)/1000));skateLast=t;
- if(skateMode==='run'){skateTime+=dt;skateDist+=Math.min(260,145+skateTime*2)*dt;skateY+=skateV*dt;skateV-=1050*dt;if(skateY<=0){skateY=0;skateV=0}
+ if(skateMode==='run'){skateTime+=dt;skateDist+=Math.min(260,145+skateTime*2)*dt;skateY+=skateV*dt;skateV-=1050*dt;let floor=0;for(let o of obs){if(o.gap)continue;let x=o.x-skateDist+120;if(x-21<=137&&x+21>=103&&skateV<=0&&skateY<=39&&skateY-skateV*dt>=39)floor=39}if(skateY<=floor){skateY=floor;skateV=0}
  while(nextObs<skateDist+900){let n=obs.length,gap=n%3===2;obs.push({x:nextObs,gap,w:gap?85:42});nextObs+=470+Math.random()*110}
- for(let o of obs){let x=o.x-skateDist+120;if(o.gap?x<138&&x+o.w>102&&skateY<12:Math.abs(x-120)<35&&skateY<37){skateMode='fall';skateFall=0;vibrate();break}}
+ for(let o of obs){let x=o.x-skateDist+120;if(o.gap?x<138&&x+o.w>102&&skateY<12:false){skateMode='fall';skateFall=0;vibrate();break}}
  }else skateFall+=dt;
  rect(0,0,640,360,'#a5dbf1');for(let i=-1;i<12;i++){let x=i*80-(skateDist*.2%80);rect(x,120,76,120,'#82b977');rect(x+8,110,60,14,'#9bce85');rect(x+18,138,13,7,'#a3d494')}
- rect(0,260,640,100,'#8e6040');rect(0,260,640,14,'#69ae37');for(let i=-1;i<17;i++){let x=i*42-skateDist%42;rect(x,263,38,5,'#98d65c');rect(x+8,288,12,8,'#b18562')}
- for(let o of obs){let x=o.x-skateDist+120;if(o.gap){rect(x,260,o.w,100,'#344e64');rect(x,260,5,45,'#63442d')}else{rect(x-21,221,42,39,'#826244');rect(x-21,221,42,8,'#6baa38');rect(x-14,236,10,8,'#a3845f')}}
+ rect(0,260,640,100,'#8e6040');for(let x=-42-skateDist%42;x<640;x+=42)pixelBlock(x,260,42,50,'#916b4a',true);rect(0,260,640,14,'#69ae37');for(let i=-1;i<17;i++){let x=i*42-skateDist%42;rect(x,263,38,5,'#98d65c');rect(x+8,288,12,8,'#b18562')}
+ for(let o of obs){let x=o.x-skateDist+120;if(o.gap){rect(x,260,o.w,100,'#344e64');rect(x,260,5,45,'#63442d')}else{pixelBlock(x-21,221,42,39,'#886345',true);rect(x-14,236,10,8,'#a3845f')}}
  let max=Math.floor((skateDist+650)/105);while(coins.length<max)coins.push(false);
  for(let i=0;i<coins.length;i++){let x=(i+1)*105-skateDist+120,cy=239;if(!coins[i]&&Math.abs(x-120)<24&&Math.abs(cy-(239-skateY))<19){coins[i]=true;sound('buy');skateCoins++;s.coins++;save();fx.push({t:0,x:120,y:cy});vibrate()}if(!coins[i]&&x>-15&&x<655){circ(x,cy,12,'#b27c19');circ(x,cy-2,9,'#ffd12a')}}
  let y=235-skateY+(skateMode==='fall'?skateFall*skateFall*1200:0);pet(120,y-20,24);rect(86,y+5,68,7,'#d72b34');circ(98,y+16,7,'#151515');circ(143,y+16,7,'#151515');
@@ -270,7 +270,7 @@ if(cupState==='shuffle'){lift=Math.max(0,1-elapsed/450);let dur=Math.max(3000,52
 if(cupState==='guess')lift=0;if(cupState==='reveal'){lift=1;if(elapsed>1400){if(cupList[cupPick]===0){sound('win');cupLevel++;cupRound();return}else{ sound('lose');s.coins+=cupPrize;save();menuBase('Игра окончена');skateMode='result';skateUI.append(document.createTextNode('Награда: '+cupPrize+' монет'),skateButton('↻ Заново',cupBegin),skateButton('☰ Выбор игр',skateMenu),skateButton('Выйти',skateExit));return}}}
 rect(0,0,360,640,'#e8c78b');for(let j=0;j<16;j++)for(let i=0;i<9;i++){rect(i*45-(j%2)*20,j*42,43,40,(i+j)%2?'#e7c68b':'#dfbc80');rect(i*45+5,j*42+8,9,3,'#f3d9a5')}
 label('Уровень '+cupLevel,15,35,20,'#64492d');label('☰',320,35,22,'#64492d');label(cupState==='guess'?'Где Верити?':cupState==='reveal'?'Проверяем...':'Следи за Верити!',85,125,23,'#64492d');
-let cols=['#ffce00','#a455df','#e94848','#19191d','#42a9dc','#55bb6c','#ff8a36'];for(let i=0;i<n;i++){let x=pos(i);if(i===shiftA)x+=(pos(shiftB)-x)*frac;if(i===shiftB)x+=(pos(shiftA)-x)*frac;let id=cupList[i],r=Math.min(24,125/n);if(lift>0)pet(x,430,r,cols[id%cols.length],id===3?'white':'#171717');let y=410-lift*120;sg.fillStyle='#2378c8';sg.beginPath();sg.moveTo(x-23,y);sg.lineTo(x+23,y);sg.lineTo(x+29,y+75);sg.lineTo(x-29,y+75);sg.closePath();sg.fill();rect(x-23,y,46,6,'#71b9f4')}
+function poopArt(x,y,r,real){sg.save();sg.translate(x,y);sg.scale(r/24,r/24);sg.fillStyle=real?'#89512e':'#ac7447';sg.strokeStyle='#4b2c20';sg.lineWidth=3;sg.beginPath();sg.moveTo(-22,13);sg.quadraticCurveTo(-29,0,-13,-5);sg.quadraticCurveTo(-20,-14,-4,-18);sg.quadraticCurveTo(5,-21,2,-30);sg.quadraticCurveTo(22,-20,13,-8);sg.quadraticCurveTo(31,1,22,13);sg.closePath();sg.fill();sg.stroke();sg.fillStyle='#fff';for(let a of [-8,8]){sg.beginPath();sg.arc(a,0,6,0,7);sg.fill();sg.fillStyle='#241b17';sg.beginPath();sg.arc(a,1,3,0,7);sg.fill();sg.fillStyle='#fff'}sg.restore()}let cols=['#ffce00','#a455df','#e94848','#19191d','#42a9dc','#55bb6c','#ff8a36'];for(let i=0;i<n;i++){let x=pos(i);if(i===shiftA)x+=(pos(shiftB)-x)*frac;if(i===shiftB)x+=(pos(shiftA)-x)*frac;let id=cupList[i],r=Math.min(24,125/n);if(lift>0)poopArt(x,430,r,id===0);let y=410-lift*120;sg.strokeStyle='#123e71';sg.lineWidth=4;sg.fillStyle='#2378c8';sg.beginPath();sg.moveTo(x-23,y);sg.lineTo(x+23,y);sg.lineTo(x+29,y+75);sg.lineTo(x-29,y+75);sg.closePath();sg.fill();sg.stroke();rect(x-19,y+8,5,50,'#459de3');rect(x-23,y,46,6,'#71b9f4')}
 skateFrame=requestAnimationFrame(cupTick)}
 c.addEventListener('pointerdown',e=>{if(room===4&&opened){e.stopImmediatePropagation();skateMenu()}},true);
 

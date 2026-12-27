@@ -213,20 +213,29 @@ function circ(x,y,r,col){sg.fillStyle=col;sg.beginPath();sg.arc(x,y,r,0,Math.PI*
 function label(t,x,y,size=20,col='#fff'){sg.fillStyle=col;sg.font='bold '+size+'px sans-serif';sg.fillText(t,x,y)}
 function pet(x,y,r,col='#ffce00',eyes='#171717'){circ(x,y,r,col);circ(x-r*.32,y-r*.2,r*.12,eyes);circ(x+r*.32,y-r*.2,r*.12,eyes);sg.strokeStyle=eyes;sg.lineWidth=r*.11;sg.beginPath();sg.arc(x,y+r*.05,r*.5,.15,Math.PI-.15);sg.stroke()}
 function skateResult(){menuBase('Игра окончена');skateMode='result';skateUI.append(document.createTextNode('Монеты: '+skateCoins),skateButton('↻ Заново',skateStart),skateButton('☰ Выбор игр',skateMenu),skateButton('Выйти',skateExit))}
-function skateStart(){gameCanvas('run');skateTime=skateY=skateV=skateDist=skateCoins=skateFall=0;fx=[];obs=[];nextObs=650;lastCoin=0;skateCanvas.onpointerdown=e=>{let b=skateCanvas.getBoundingClientRect();if((e.clientX-b.left)/b.width>.85&&(e.clientY-b.top)/b.height<.09){skateMenu();return}if(skateMode==='run'&&skateY===0){skateV=560;skateY=.1;vibrate()}};skateFrame=requestAnimationFrame(skateTick)}
-function skateTick(t){let dt=Math.max(0,Math.min(.05,(t-skateLast)/1000));skateLast=t;if(skateMode==='run'){skateTime+=dt;let speed=Math.min(300,155+skateTime*3);skateDist+=speed*dt;skateY+=skateV*dt;skateV-=1050*dt;if(skateY<=0){skateY=0;skateV=0}
-while(nextObs<skateDist+600){let n=obs.length;let gap=n%3===2;obs.push({x:nextObs,gap,w:gap?76:36});nextObs+=470+Math.random()*110}
-for(let o of obs){let x=o.x-skateDist+75;if(o.gap?x<86&&x+o.w>64&&skateY<12:Math.abs(x-75)<30&&skateY<34){skateMode='fall';skateFall=0;vibrate();break}}
-let ci=Math.floor(skateDist/105);if(ci>lastCoin){lastCoin=ci;if(Math.abs(75-(ci*105-skateDist+75))<22&&Math.abs((450-skateY)-426)<32){skateCoins++;s.coins++;save();fx.push({t:0,x:75,y:410-skateY});vibrate()}}
-}else skateFall+=dt;
-rect(0,0,360,640,'#8dcc78');for(let j=0;j<12;j++)for(let i=-1;i<9;i++){let x=i*48-(skateDist*.25%48);rect(x,j*48,47,47,(i+j)%2?'#8fce78':'#84c76e');rect(x+5,j*48+7,10,4,'#a6db8b')}
-rect(0,478,360,162,'#926540');rect(0,478,360,16,'#65ae32');for(let i=-1;i<10;i++){let x=i*42-skateDist%42;rect(x,478,39,7,'#8ac74c');rect(x+8,508,11,8,'#b08657')}
-for(let o of obs){let x=o.x-skateDist+75;if(o.gap){rect(x,478,o.w,162,'#fff');rect(x-4,478,4,50,'#704c30')}else{rect(x-18,443,36,35,'#825934');rect(x-18,443,36,9,'#65ae32')}}
-for(let i=Math.max(1,lastCoin);i<lastCoin+8;i++){let x=i*105-skateDist+75;if(i===lastCoin&&Math.abs(x-75)<22&&Math.abs((450-skateY)-426)<32)continue;circ(x,426,12,'#b27c19');circ(x,424,9,'#ffd12a')}
-let y=450-skateY+(skateMode==='fall'?skateFall*skateFall*1700:0);if(skateMode==='fall')rect(0,Math.max(0,478-skateFall*180),360,640,'white');
-pet(75,y-20,24);rect(43,y+5,65,7,'#d72b34');circ(54,y+15,7,'#151515');circ(97,y+15,7,'#151515');
-fx=fx.filter(f=>f.t<.55);for(let f of fx){f.t+=dt;sg.globalAlpha=Math.max(0,1-f.t/.55);label('+1',f.x+15,f.y-50*f.t,23,'#ffd12a');for(let i=0;i<8;i++){let a=i*Math.PI/4;circ(f.x+Math.cos(a)*f.t*65,f.y+Math.sin(a)*f.t*65,3,'#ffdb3d')}sg.globalAlpha=1}
-if(skateMode==='run'){label('Монеты: '+skateCoins,12,35);label('☰',320,35)}if(skateMode==='fall'&&skateFall>1.1){skateResult();return}skateFrame=requestAnimationFrame(skateTick)}
+
+function skateStart(){
+ gameCanvas('run');skateCanvas.width=640;skateCanvas.height=360;
+ skateCanvas.style.cssText='position:absolute;left:50%;top:50%;width:min(100vw,177.78dvh);height:min(56.25vw,100dvh);transform:translate(-50%,-50%);touch-action:none';
+ if(innerHeight>innerWidth)skateCanvas.style.cssText='position:absolute;left:50%;top:50%;width:100dvh;height:56.25dvh;transform:translate(-50%,-50%) rotate(90deg);touch-action:none';
+ skateUI.style.background='#17221b';skateTime=skateY=skateV=skateDist=skateCoins=skateFall=0;fx=[];obs=[];nextObs=550;lastCoin=0;let coins=[];
+ skateCanvas.onpointerdown=e=>{let b=skateCanvas.getBoundingClientRect(),portrait=innerHeight>innerWidth;let x=portrait?(e.clientY-b.top)/b.height:(e.clientX-b.left)/b.width,y=portrait?1-(e.clientX-b.left)/b.width:(e.clientY-b.top)/b.height;if(x>.88&&y<.16){skateMenu();return}if(skateMode==='run'&&skateY===0){skateV=520;skateY=.1;vibrate()}};
+ function tick(t){if(skateMode!=='run'&&skateMode!=='fall')return;let dt=Math.max(0,Math.min(.05,(t-skateLast)/1000));skateLast=t;
+ if(skateMode==='run'){skateTime+=dt;skateDist+=Math.min(260,145+skateTime*2)*dt;skateY+=skateV*dt;skateV-=1050*dt;if(skateY<=0){skateY=0;skateV=0}
+ while(nextObs<skateDist+900){let n=obs.length,gap=n%3===2;obs.push({x:nextObs,gap,w:gap?85:42});nextObs+=470+Math.random()*110}
+ for(let o of obs){let x=o.x-skateDist+120;if(o.gap?x<138&&x+o.w>102&&skateY<12:Math.abs(x-120)<35&&skateY<37){skateMode='fall';skateFall=0;vibrate();break}}
+ }else skateFall+=dt;
+ rect(0,0,640,360,'#a5dbf1');for(let i=-1;i<12;i++){let x=i*80-(skateDist*.2%80);rect(x,120,76,120,'#82b977');rect(x+8,110,60,14,'#9bce85');rect(x+18,138,13,7,'#a3d494')}
+ rect(0,260,640,100,'#8e6040');rect(0,260,640,14,'#69ae37');for(let i=-1;i<17;i++){let x=i*42-skateDist%42;rect(x,263,38,5,'#98d65c');rect(x+8,288,12,8,'#b18562')}
+ for(let o of obs){let x=o.x-skateDist+120;if(o.gap){rect(x,260,o.w,100,'#344e64');rect(x,260,5,45,'#63442d')}else{rect(x-21,221,42,39,'#826244');rect(x-21,221,42,8,'#6baa38');rect(x-14,236,10,8,'#a3845f')}}
+ let max=Math.floor((skateDist+650)/105);while(coins.length<max)coins.push(false);
+ for(let i=0;i<coins.length;i++){let x=(i+1)*105-skateDist+120,cy=239;if(!coins[i]&&Math.abs(x-120)<24&&Math.abs(cy-(239-skateY))<19){coins[i]=true;skateCoins++;s.coins++;save();fx.push({t:0,x:120,y:cy});vibrate()}if(!coins[i]&&x>-15&&x<655){circ(x,cy,12,'#b27c19');circ(x,cy-2,9,'#ffd12a')}}
+ let y=235-skateY+(skateMode==='fall'?skateFall*skateFall*1200:0);pet(120,y-20,24);rect(86,y+5,68,7,'#d72b34');circ(98,y+16,7,'#151515');circ(143,y+16,7,'#151515');
+ fx=fx.filter(f=>f.t<.55);for(let f of fx){f.t+=dt;sg.globalAlpha=Math.max(0,1-f.t/.55);label('+1',f.x,f.y-50*f.t,23,'#ffd12a');sg.globalAlpha=1}
+ label('Монеты: '+skateCoins,12,30,20,'#503a24');label('☰',600,30,22,'#503a24');if(skateMode==='fall'&&skateFall>1.1){skateResult();return}skateFrame=requestAnimationFrame(tick)}
+ skateFrame=requestAnimationFrame(tick)
+}
+function skateResult(){menuBase('Игра окончена');skateMode='result';skateUI.append(document.createTextNode('Монеты: '+skateCoins),skateButton('Заново',skateStart),skateButton('Выбор игр',skateMenu),skateButton('Выйти',skateExit))}
 function cupBegin(){cupLevel=1;cupPrize=0;cupRound()}
 function cupRound(){gameCanvas('cups');cupState='show';cupStart=performance.now();let n=cupLevel+2;cupList=Array.from({length:n},(_,i)=>i);cupTarget=0;cupPick=-1;cupMoves=[];let count=5+cupLevel;for(let i=0;i<count;i++){let a=Math.floor(Math.random()*n),b=(a+1+Math.floor(Math.random()*(n-1)))%n;cupMoves.push([a,b])}skateCanvas.onpointerdown=e=>{let b=skateCanvas.getBoundingClientRect(),x=(e.clientX-b.left)*360/b.width,y=(e.clientY-b.top)*640/b.height;if((e.clientX-b.left)/b.width>.85&&(e.clientY-b.top)/b.height<.09){skateMenu();return}if(cupState!=='guess')return;if(y<180||y>490)return;let n=cupList.length,idx=Math.round((x-180)/(300/n)+(n-1)/2);if(idx<0||idx>=n)return;cupPick=idx;cupState='reveal';cupStart=performance.now();if(cupList[idx]===0){let reward=2*(cupLevel-1)||2;cupPrize+=reward;vibrate()} };skateFrame=requestAnimationFrame(cupTick)}
 function cupTick(t){if(skateMode!=='cups')return;let elapsed=t-cupStart,n=cupList.length;let pos=i=>180+(i-(n-1)/2)*(300/n);let lift=1,shiftA=-1,shiftB=-1,frac=0;if(cupState==='show'&&elapsed>1800){cupState='shuffle';cupStart=t;elapsed=0}

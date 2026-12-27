@@ -179,16 +179,31 @@ function rbMatches(arr){let m=new Set();for(let i=0;i<64;i++){let x=i%8,y=Math.f
 function rbPossible(){for(let i=0;i<64;i++)for(let d of [1,8]){let j=i+d;if(j>=64||d===1&&i%8===7)continue;[rb[i],rb[j]]=[rb[j],rb[i]];let m=rbMatches(rb);[rb[i],rb[j]]=[rb[j],rb[i]];if(m.length)return [i,j]}return []}
 function rbFill(){do{rb=[];for(let i=0;i<64;i++){let v;do{v=rbNew()}while(i%8>=2&&rb[i-1]===v&&rb[i-2]===v||i>=16&&rb[i-8]===v&&rb[i-16]===v);rb.push(v)}}while(!rbPossible().length)}
 function rbStartGame(){rbReward=0;rbFill();rbSel=-1;rbMoves=0;rbAnim=0;rbHints=3;rbHint=[];rbPhase='';rbLast=performance.now();gameCanvas('rainbow');skateCanvas.onpointerdown=e=>{let b=skateCanvas.getBoundingClientRect(),x=(e.clientX-b.left)*360/b.width,y=(e.clientY-b.top)*640/b.height;if(y<55&&x>290){skateMenu();return}if(rbPhase||rbAnim)return;if(y<65&&x<110){if(rbHints>0){rbHint=rbPossible();if(rbHint.length)rbHints--}return}let col=Math.floor((x-20)/40),row=Math.floor((y-150)/40);if(col<0||col>7||row<0||row>7)return;let i=row*8+col;if(rbSel<0){rbSel=i;return}if(rbSel===i){rbSel=-1;return}if(Math.abs(rbSel%8-col)+Math.abs(Math.floor(rbSel/8)-row)!==1){rbSel=i;return}[rb[i],rb[rbSel]]=[rb[rbSel],rb[i]];rbMatched=rbMatches(rb);if(!rbMatched.length){[rb[i],rb[rbSel]]=[rb[rbSel],rb[i]];rbSel=-1;return}rbSel=-1;rbHint=[];rbLast=rbStart=performance.now();rbAnim=1;vibrate()};skateFrame=requestAnimationFrame(rbTick)}
-function rbTick(t){if(skateMode!=='rainbow')return;let p=rbAnim?Math.min(1,(t-rbStart)/550):0;
-if(rbAnim&&p>=1){let count=rbMatched.length;rbMoves+=Math.floor(count/3);rbReward+=Math.floor(count/3)*5;for(let c=0;c<8;c++){let vals=[];for(let r=7;r>=0;r--){let i=r*8+c;if(!rbMatched.includes(i))vals.push(rb[i])}for(let r=7;r>=0;r--)rb[r*8+c]=vals.length?vals.shift():rbNew()}rbMatched=rbMatches(rb);rbStart=t;if(!rbMatched.length){rbAnim=0;if(!rbPossible().length)rbFill();if(rbMoves>=100){rbPhase='win';rbWin=t}}p=0}
-if(!rbAnim&&!rbPhase&&t-rbLast>=30000){rbPhase='lose';rbWin=t}
-rect(0,0,360,640,'#d7c3a0');rect(0,0,360,140,'#9bdcf5');sg.fillStyle='#ab8d62';sg.beginPath();sg.moveTo(132,125);sg.lineTo(225,42);sg.lineTo(318,125);sg.closePath();sg.strokeStyle='#765d42';sg.lineWidth=5;sg.stroke();
-for(let j=0;j<Math.min(100,rbMoves);j++){let row=Math.floor(j/10),col=j%10;rect(176+col*10-row*4,115-row*7,9,6,'#ad8152')}
-label('💡 '+rbHints,12,32,20,'#503a24');label('☰',320,32,22,'#503a24');label('Построено: '+Math.min(100,rbMoves)+'/100',12,60,16,'#503a24');
-for(let i=0;i<64;i++){let x=20+i%8*40,y=150+Math.floor(i/8)*40;rect(x,y,38,38,rbSel===i||rbHint.includes(i)?'#fff2a1':'#795e43');if(rbAnim&&rbMatched.includes(i)){for(let k=0;k<6;k++){let q=(k+1)*1.8;rect(x+15+Math.cos(q)*p*18,y+12+p*p*34+Math.sin(q)*p*12,7*(1-p)+1,7*(1-p)+1,blockCols[rb[i]])}continue}rect(x+3,y+3,32,32,blockCols[rb[i]]);for(let k=0;k<5;k++)rect(x+5+(k*7+rb[i]*3)%25,y+6+(k*11+rb[i])%24,6,4,k%2?'#ffffff30':'#00000025')}
-pet(40,535+Math.sin(t/180)*3,25);for(let i=0;i<3;i++)pet(145+i*65,535+Math.sin(t/180+i)*5,19,'#19191d','#fff');label('Время: '+Math.max(0,Math.ceil((30000-(t-rbLast))/1000)),15,590,18,'#503a24');
-if(rbPhase){let elapsed=t-rbWin;if(rbPhase==='win'&&elapsed<5000){rect(0,130,360,320,'#e5c994');sg.fillStyle='#b88d53';sg.beginPath();sg.moveTo(30,420);sg.lineTo(180,170);sg.lineTo(330,420);sg.fill();label('Пирамида построена!',65,120,23,'#503a24')}else{let won=rbPhase==='win',reward=rbReward;rbPhase='done';if(rbPhase==='done'){s.coins+=reward;save();menuBase(won?'Победа!':'Время вышло');skateMode='result';skateUI.append(document.createTextNode('Награда: '+reward+' монет'),skateButton('Заново',()=>{rbReward=0;rbStartGame()}),skateButton('Выбор игр',skateMenu));rbReward=0;return}}}
-skateFrame=requestAnimationFrame(rbTick)}
+
+let rbStage=0,rbPieces=[],rbWorkers=0,rbTarget=0,rbCount=0;
+function rbTick(t){
+ if(skateMode!=='rainbow')return;
+ if(rbAnim===1&&t-rbStart>=650){rbCount=Math.floor(rbMatched.length/3);rbMoves+=rbCount;rbReward+=rbCount*5;rbPieces=rbMatched.map(i=>({x:40+i%8*40,y:150+Math.floor(i/8)*40,c:blockCols[rb[i]]}));rbAnim=2;rbStart=t}
+ if(rbAnim===2&&t-rbStart>=2800){for(let c=0;c<8;c++){let vals=[];for(let r=7;r>=0;r--){let i=r*8+c;if(!rbMatched.includes(i))vals.push(rb[i])}for(let r=7;r>=0;r--)rb[r*8+c]=vals.length?vals.shift():rbNew()}rbMatched=rbMatches(rb);rbStart=t;rbAnim=rbMatched.length?1:0;if(!rbAnim){if(!rbPossible().length)rbFill();if(rbMoves>=100){rbPhase='win';rbWin=t}}}
+ if(!rbAnim&&!rbPhase&&t-rbLast>=30000){rbPhase='lose';rbWin=t}
+ rect(0,0,360,640,'#b5a28a');for(let y=0;y<640;y+=32)for(let x=0;x<360;x+=32){rect(x,y,30,30,(x+y)%64?'#8a8074':'#9d8c78');rect(x+4,y+6,10,5,'#b2a491')}
+ rect(0,0,360,140,'#9bdcf5');
+ let elapsed=rbAnim===2?t-rbStart:0,win=rbPhase==='win'?Math.min(1,(t-rbWin)/1200):0;
+ let px=225+(180-225)*win,py=125+(320-125)*win,sz=90+210*win;
+ sg.strokeStyle='#765d42';sg.lineWidth=4;sg.beginPath();sg.moveTo(px-sz/2,py);sg.lineTo(px,py-sz*.85);sg.lineTo(px+sz/2,py);sg.closePath();sg.stroke();
+ for(let j=0;j<Math.min(100,rbMoves);j++){let row=Math.floor(j/10),col=j%10;rect(px-43+col*8-row*2,py-8-row*7,8,6,blockCols[j%15])}
+ if(rbPhase==='win'&&t-rbWin>1200){rect(0,0,360,640,'#9bdcf5');sg.fillStyle='#b88d53';sg.beginPath();sg.moveTo(20,440);sg.lineTo(180,160);sg.lineTo(340,440);sg.fill();label('Победа! Пирамида собрана!',30,110,23,'#503a24');for(let j=0;j<4;j++)pet(45+j*85,505-Math.abs(Math.sin(t/180+j))*22,23,j?'#19191d':'#ffce00',j?'white':'#171717')}
+ else{
+ label('💡 '+rbHints,12,32,20,'#503a24');label('☰',320,32,22,'#503a24');label('Построено: '+Math.min(100,rbMoves)+'/100',12,60,16,'#503a24');
+ for(let i=0;i<64;i++){let x=20+i%8*40,y=150+Math.floor(i/8)*40;rect(x,y,38,38,rbSel===i||rbHint.includes(i)?'#fff2a1':'#795e43');if(rbAnim&&rbMatched.includes(i)){if(rbAnim===1){let p=Math.min(1,(t-rbStart)/650);for(let k=0;k<8;k++)rect(x+14+Math.cos(k*2)*p*18,y+12+p*p*35+Math.sin(k*2)*p*10,6,6,blockCols[rb[i]])}continue}rect(x+3,y+3,32,32,blockCols[rb[i]]);for(let k=0;k<7;k++)rect(x+5+(k*7+rb[i]*3)%25,y+6+(k*11+rb[i])%24,6,4,k%2?'#ffffff30':'#00000025')}
+ let q=Math.min(1,elapsed/2800),travel=q<.35?q/.35:q<.65?1:1-(q-.65)/.35;
+ for(let i=0;i<3;i++){let x=100+i*75,y=100;if(rbAnim===2){let dest=475-i*35;y=100+(dest-100)*travel-Math.abs(Math.sin(t/150+i))*7}pet(x,y,18,'#19191d','white');if(rbAnim===2&&q>.35)rect(x+12,y+5,13,16,'#a77b47')}
+ if(rbAnim===2){for(let i=0;i<rbPieces.length;i++){let p=rbPieces[i];if(q<.35)rect(p.x,480,8,8,p.c);else if(q>.65){let z=(q-.65)/.35;rect(p.x+(px-p.x)*z,480+(py-35-480)*z,7,7,p.c)}}}
+ pet(40,535-Math.abs(Math.sin(t/250))*3,25);rect(24,527,32,6,'#171717');label('Время: '+Math.max(0,Math.ceil((30000-(t-rbLast))/1000)),15,590,18,'#503a24');
+ }
+ if(rbPhase&&(rbPhase==='lose'||t-rbWin>=5000)){let won=rbPhase==='win',reward=rbReward;s.coins+=reward;save();menuBase(won?'Победа!':'Время вышло');skateMode='result';skateUI.append(document.createTextNode('Награда: '+reward+' монет'),skateButton('Заново',rbStartGame),skateButton('Выбор игр',skateMenu));rbReward=0;return}
+ skateFrame=requestAnimationFrame(rbTick)
+}
 function skateMenu(){skateMode='menu';menuBase('Мини-игры');let b=skateButton('Вери-Скейт',()=>gameDetail(false));b.innerHTML=skateIcon()+'<br>Вери-Скейт';let c=skateButton('Найди Верити',()=>gameDetail(true));c.innerHTML=cupIcon()+'<br>Найди Верити';let d=skateButton('Радужный Верити',()=>gameDetail(2));d.innerHTML=rainbowIcon()+'<br>Радужный Верити';let soon=document.createElement('div');soon.textContent='Скоро новые игры!';soon.style.cssText='padding:14px;text-align:center;border-radius:14px;background:#ffe5a0;color:#62431e;font-weight:bold';skateUI.append(b,c,d,soon,skateButton('Выйти',skateExit))}
 function gameDetail(cups){menuBase(cups===2?'Радужный Верити':cups?'Найди Верити':'Вери-Скейт');skateUI.insertAdjacentHTML('beforeend',cups===2?rainbowIcon():cups?cupIcon():skateIcon());skateUI.append(skateButton('Играть',cups===2?rbStartGame:cups?cupBegin:skateStart),skateButton('Назад',skateMenu))}
 function skateExit(){cancelAnimationFrame(skateFrame);skateMode='';skateUI.style.display='none';go(0)}

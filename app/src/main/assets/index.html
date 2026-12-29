@@ -152,11 +152,11 @@ hud();
 
 
 let held=null,flight=null,throws=0,lastRelease=0,eventAt=0,eventKind=0,shadow=false,greetUntil=0;
-let idleVoiceTimer=0,idleVoicePlayed=false,idleVoiceStarted=false;
+let idleVoiceTimer=0,idleVoicePlayed=false,idleVoiceStarted=false,greetingPlaying=false;
 const idleVoice=new Audio('verity_idle_prompt.mp3');idleVoice.preload='auto';idleVoice.volume=1;
 function playIdleVoice(){if(idleVoicePlayed)return;idleVoicePlayed=true;idleVoice.currentTime=0;idleVoice.play().catch(err=>console.warn('Verity idle voice:',err))}
 function scheduleIdleVoice(delay){clearTimeout(idleVoiceTimer);idleVoiceTimer=setTimeout(playIdleVoice,delay)}
-function notePlayerActivity(){if(idleVoiceStarted&&!idleVoicePlayed)scheduleIdleVoice(3000)}
+function notePlayerActivity(){if(idleVoiceStarted&&!idleVoicePlayed&&!greetingPlaying)scheduleIdleVoice(3000)}
 document.addEventListener('pointerdown',notePlayerActivity,true);
 document.addEventListener('touchstart',notePlayerActivity,true);
 document.addEventListener('keydown',notePlayerActivity,true);
@@ -188,7 +188,7 @@ if(eventKind===2&&now-eventAt>=650){eventKind=3;eventAt=now;squashUntil=now+2000
 if(eventKind===3&&now>=squashUntil){eventKind=0;if(throws>=5)throws=0;sound('recover');c.animate([{transform:'translateY(0) scale(1.1,.9)'},{transform:'translateY(-28px) scale(.9,1.1)'},{transform:'translateY(0) scale(1,1)'}],{duration:420})}
 if(shadowUntil&&now>=shadowUntil)shadowUntil=0;
 prevDraw(t);if(!opened)return;
-if(!s.greeted&&!anim){s.greeted=true;save();greetUntil=now+4200;try{const voice=new Audio('https://videocdn.pollo.ai/web-cdn/pollo/production/cmvy0mlci8pkwm5xisgmzwzx2/mcp-file/1798516220895-c3fb3d26-d051-4fbf-9a57-63f16369bba3.mp3');voice.preload='auto';voice.volume=1;voice.play().catch(err=>console.warn('Verity greeting audio:',err));}catch(err){console.warn('Verity greeting audio:',err)}if(!idleVoiceStarted){idleVoiceStarted=true;scheduleIdleVoice(6200)}}
+if(!s.greeted&&!anim){s.greeted=true;save();greetUntil=now+4200;greetingPlaying=true;try{const voice=new Audio('https://videocdn.pollo.ai/web-cdn/pollo/production/cmvy0mlci8pkwm5xisgmzwzx2/mcp-file/1798516220895-c3fb3d26-d051-4fbf-9a57-63f16369bba3.mp3');voice.preload='auto';voice.volume=1;voice.onended=()=>{greetingPlaying=false;if(!idleVoiceStarted){idleVoiceStarted=true;scheduleIdleVoice(2000)}};voice.play().catch(err=>{console.warn('Verity greeting audio:',err);greetingPlaying=false;if(!idleVoiceStarted){idleVoiceStarted=true;scheduleIdleVoice(2000)}});}catch(err){console.warn('Verity greeting audio:',err);greetingPlaying=false;if(!idleVoiceStarted){idleVoiceStarted=true;scheduleIdleVoice(2000)}}}
 if(s.greeted&&!idleVoiceStarted&&!anim){idleVoiceStarted=true;scheduleIdleVoice(3000)}
 if(greetUntil>now)bubble(180,420,'Привет! Я Верити!');
 let p=pose(now);

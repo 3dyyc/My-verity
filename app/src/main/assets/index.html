@@ -137,8 +137,10 @@ function thermo(x,y){R(x+18,y-5,8,25,'white');R(x+21,y+2,3,17,'#e43b38');E(x+22,
 function bubble(x,y,msg){g.font='bold 13px system-ui';let w=Math.min(340,g.measureText(msg).width+22),bx=Math.max(5,Math.min(355-w,x-w/2)),by=Math.max(120,y-95);g.fillStyle='white';g.beginPath();if(g.roundRect)g.roundRect(bx,by,w,34,14);else g.rect(bx,by,w,34);g.fill();E(x-12,by+40,5,5,'white');E(x-19,by+49,3,3,'white');g.fillStyle='#252525';g.fillText(msg,bx+11,by+22)}
 function statusThought(x,y){let msg=need?'Хочу в туалет...!':s.health<=10?'Подлечи меня':s.food<=10?'Я очень проголодался, покорми меня':s.happy<=5?'Мне скучно, давай поиграем?':s.food>=100?'Я сыт как бык!':'';if(msg)bubble(x,y,msg)}
 let hint=$('hint');hint.style.cssText='top:5px;left:5px;background:#1b222ad9;min-width:135px;padding:6px;';hud=function(){hint.innerHTML='<div style="font-size:11px">Ур. '+s.level+' · '+s.level+' год</div>'+[['Здоровье',s.health,'#e45c65'],['Сытость',s.food,'#efaa43'],['Радость',s.happy,'#65ce78']].map(([n,v,col])=>'<div style="font-size:10px">'+n+' '+Math.round(v)+'</div><div style="height:6px;background:#444"><div style="height:100%;width:'+v+'%;background:'+col+'"></div></div>').join('');let coin=$('coin');if(!coin){coin=document.createElement('div');coin.id='coin';coin.style.cssText='position:absolute;right:7px;top:7px;background:#262a30dd;padding:5px;border-radius:8px;pointer-events:none';$('game').append(coin)}coin.innerHTML='<span style="display:inline-grid;place-items:center;background:#ffc928;border:2px solid #ae7612;color:#684300;border-radius:50%;width:23px;height:23px">V</span> '+s.coins+' V-coin'};
-function toiletScene(now){if(room!==3||!toiletAt)return;let t=now-toiletAt;
-if(t>=7800){toiletAt=0;returnAt=0;s.clean=100;save();return}
+let toiletFlushAudio=null;function stopToiletFlush(){if(toiletFlushAudio){toiletFlushAudio.pause();toiletFlushAudio.currentTime=0}}
+function toiletScene(now){if(room!==3||!toiletAt){stopToiletFlush();return}let t=now-toiletAt;
+if(t>=7800){stopToiletFlush();toiletAt=0;returnAt=0;s.clean=100;save();return}
+if(t>=1400&&t<6300){if(!toiletFlushAudio){toiletFlushAudio=new Audio('toilet_flush.mp3');toiletFlushAudio.preload='auto';toiletFlushAudio.volume=.85}if(toiletFlushAudio.paused&&toiletFlushAudio.currentTime===0)toiletFlushAudio.play().catch(()=>{})}else if(t>=6300)stopToiletFlush();
 let door=t<900?0:t<1400?(t-900)/500:t<5900?1:t<6700?1-(t-5900)/800:0;
 if(door>0){R(15,252,110,163,'#668b95');block(21,258,98*door,148,'#9b7954');if(door>.8)R(100,326,8,8,'#e3bf74')}
 }
